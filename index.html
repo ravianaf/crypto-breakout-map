@@ -66,6 +66,14 @@ a { color: var(--accent); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); }
 .filters input, .filters select { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; }
 .filters input { flex: 1 1 140px; } .filters select { flex: 1 1 120px; }
+.filters .fl { display: grid; gap: 3px; flex: 1 1 140px; min-width: 0; }
+.filters .fl > span { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.filters .fl select, .filters .fl input { width: 100%; }
+.filters .fgroup { flex: 1 1 100%; font-size: 11px; font-weight: 700; color: var(--ink-2); margin-top: 4px; }
+.filters .fgroup:first-child { margin-top: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; align-items: center; }
+.presets small { color: var(--ink-3); font-size: 12px; }
+.stopok { color: var(--up); font-weight: 600; } .stopbad { color: var(--down); }
 .listmeta { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--ink-3); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
 button { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 button:hover { border-color: var(--accent); }
@@ -209,17 +217,22 @@ td.r, th.r { text-align: right; }
   <div class="main">
     <section class="list" aria-label="Coin list">
       <div class="filters">
-        <input id="q" type="search" placeholder="Search coin, e.g. SOL or GOLD" autocomplete="off" aria-label="Search coins">
-        <select id="fphase" aria-label="Phase"><option value="">All phases</option><option value="bull">Bull</option><option value="sideways">Sideways</option><option value="bear">Bear</option></select>
-        <select id="flist" aria-label="Lists"><option value="">All coins (no list)</option><option value="soonest">📅 Soonest est. breakout</option><option value="today">★ Buy today (fixed after 05:00 PKT)</option><option value="watch">👀 Watch for tonight's close</option><option value="gainers">🔥 Top gainers, 24 h</option><option value="thisweek">📅 This week's candidates</option><option value="nextweek">📅 Next week's candidates</option><option value="t1day">⚡ TP1 hit in next 24 hours</option><option value="t2day">⚡ TP2 hit in next 24 hours</option><option value="t3day">⚡ TP3 hit in next 24 hours</option><option value="yellow">📅 Entered yellow zone today</option><option value="reclaim">🔄 Red-line reclaim (bear-trap check)</option></select>
-        <select id="fstatus" aria-label="Status"><option value="">Any status</option><option value="above_up">▲ Above the green (up) trigger now</option><option value="below_down">▼ Below the red (down) trigger now</option><option value="near_up">Within 3% under the green trigger</option><option value="near_down">Within 3% above the red trigger</option><option value="broke_up">▲ Broke out up (daily close, last 2 days)</option><option value="broke_down">▼ Broke down (daily close, last 2 days)</option><option value="ranging">Inside the range</option></select>
-        <select id="fproj" aria-label="Projected move"><option value="">Any projected move</option><option value="up">Green Projected Move</option><option value="down">Red Projected Move</option></select>
-        <select id="sort" aria-label="Sort"><option value="date">Soonest est. breakout</option><option value="near">Closest to a trigger</option><option value="green">Closest to green trigger</option><option value="yellow">Closest to yellow zone</option><option value="squeeze">Tightest squeeze</option><option value="vol">Highest 24h volume</option><option value="mcap">Largest market cap</option><option value="price">Highest price</option><option value="az">A to Z</option></select>
+        <div class="presets"><button type="button" id="pbuy" title="Today's buy signals: closed above the trigger at 05:00 PKT and passed every bot rule">★ Buy now</button><button type="button" id="pnext" title="Coins that lean up, have a stop within 15%, nearest to the green trigger first">👀 Next to buy</button><button type="button" id="preset" title="Clear every filter">Reset</button><small id="presetnote"></small></div>
+        <div class="fgroup">1 · Which coins</div>
+        <label class="fl"><span>Search</span><input id="q" type="search" placeholder="Search coin, e.g. SOL or GOLD" autocomplete="off" aria-label="Search coins"></label>
+        <label class="fl"><span>Phase</span><select id="fphase" aria-label="Phase"><option value="">All phases</option><option value="bull">Bull</option><option value="sideways">Sideways</option><option value="bear">Bear</option></select></label>
+        <label class="fl"><span>Direction</span><select id="fproj" aria-label="Projected move"><option value="">Any projected move</option><option value="up">Green Projected Move</option><option value="down">Red Projected Move</option></select></label>
+        <div class="fgroup">2 · Trade quality</div>
+        <label class="fl"><span>Stop width</span><select id="fstop" aria-label="Stop width"><option value="">Any stop width</option><option value="ok">✅ Bot-eligible: stop ≤ 15% below entry</option><option value="wide">⚠️ Wide stop (over 15%, bot skips)</option></select></label>
+        <label class="fl"><span>Status vs triggers</span><select id="fstatus" aria-label="Status"><option value="">Any status</option><option value="above_up">▲ Above the green (up) trigger now</option><option value="below_down">▼ Below the red (down) trigger now</option><option value="near_up">Within 3% under the green trigger</option><option value="near_down">Within 3% above the red trigger</option><option value="broke_up">▲ Broke out up (daily close, last 2 days)</option><option value="broke_down">▼ Broke down (daily close, last 2 days)</option><option value="ranging">Inside the range</option></select></label>
+        <div class="fgroup">3 · Ready-made list and order</div>
+        <label class="fl"><span>List (overrides sort)</span><select id="flist" aria-label="Lists"><option value="">All coins (no list)</option><option value="soonest">📅 Soonest est. breakout</option><option value="today">★ Buy today (fixed after 05:00 PKT)</option><option value="watch">👀 Watch for tonight's close</option><option value="gainers">🔥 Top gainers, 24 h</option><option value="thisweek">📅 This week's candidates</option><option value="nextweek">📅 Next week's candidates</option><option value="t1day">⚡ TP1 hit in next 24 hours</option><option value="t2day">⚡ TP2 hit in next 24 hours</option><option value="t3day">⚡ TP3 hit in next 24 hours</option><option value="yellow">📅 Entered yellow zone today</option><option value="reclaim">🔄 Red-line reclaim (bear-trap check)</option></select></label>
+        <label class="fl"><span>Sort by</span><select id="sort" aria-label="Sort"><option value="date">Soonest est. breakout</option><option value="near">Closest to a trigger</option><option value="green">Closest to green trigger</option><option value="yellow">Closest to yellow zone</option><option value="squeeze">Tightest squeeze</option><option value="vol">Highest 24h volume</option><option value="mcap">Largest market cap</option><option value="price">Highest price</option><option value="az">A to Z</option></select></label>
       </div>
       <div class="listmeta"><span id="shown"></span><span><button id="copy" type="button">Copy list as CSV</button> <span id="copied" class="copied" aria-live="polite"></span></span></div>
       <div class="tablebox">
         <table>
-          <thead><tr><th>Coin</th><th class="r">Price</th><th>Phase</th><th>Next</th><th>Est. breakout</th></tr></thead>
+          <thead><tr><th>Coin</th><th class="r">Price</th><th>Phase</th><th class="r" title="How far the Stop Loss sits below the entry. The bot only buys at 15% or less.">Stop</th><th>Next</th><th>Est. breakout</th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
       </div>
@@ -901,6 +914,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   // the live price (BLESS on 17 Nov: 30% above its level at the open -> skipped, then fell back under the level and showed
   // as a buy all day). The live price is only used when the open is not known yet.
   function openPrice(r) { var t = state.tick[r.id] || {}; return t.openUtc > 0 ? t.openUtc : null; }
+  // 2026-12-02: distance from the entry (the green trigger, or the live price if already above it) down to the
+  // mid-range Stop Loss, in %. The bot skips anything over 15% (see todayTier); this lets the list filter on it.
+  var MAX_STOP_PCT = 15;
+  function stopPct(r) {
+    var mid = (r.up_trigger + r.down_trigger) / 2; if (!(mid > 0)) return null;
+    return (Math.max(livePrice(r) || 0, r.up_trigger) / mid - 1) * 100;
+  }
   function todayTier(r) {
     var p = livePrice(r);
     if (closedStatus(r) === "breaking up now" && closedQ(r) === 0) {
@@ -1148,11 +1168,12 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function filtered() {
     var q = $("q").value.trim().toUpperCase(), fp = $("fphase").value, fs = $("fstatus").value, so = $("sort").value, fl = $("flist").value,
-      fpj = $("fproj").value;
+      fpj = $("fproj").value, fst = $("fstop").value;
     var list = state.rows.filter(function (r) {
       if (q && r.symbol.indexOf(q) < 0 && !(GOLD_Q.test(q) && GOLD_BASES[r.base])) return false;
       if (fp && r.phase !== fp) return false;
       if (fpj && projDir(r) !== fpj) return false;
+      if (fst) { var sp = stopPct(r); if (sp === null || (fst === "ok") !== (sp <= MAX_STOP_PCT)) return false; }
       if (fs || fl) { var ks = statusKey(r); if ((fs && ks.indexOf(fs) < 0) || (fl && ks.indexOf(fl) < 0)) return false; }
       return true;
     });
@@ -1177,6 +1198,11 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     list.sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; });
     return list;
   }
+  function stopCell(r) {
+    var sp = stopPct(r); if (sp === null) return "";
+    return '<span class="' + (sp <= MAX_STOP_PCT ? "stopok" : "stopbad") + '" title="Stop Loss ' + sp.toFixed(1) + "% below the entry; the bot buys only at " +
+      MAX_STOP_PCT + '% or less">' + sp.toFixed(0) + "%</span>";
+  }
   function renderList() {
     var list = filtered();
     $("shown").textContent = list.length + " of " + state.rows.length + " coins";
@@ -1186,7 +1212,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       return '<tr class="row' + (state.sel === r.symbol ? " sel" : "") + '" data-s="' + esc(r.symbol) + '" tabindex="0"><td><b>' + esc(r.base) +
         '</b>' + (GOLD_BASES[r.base] ? ' <small class="goldtag" title="Gold-backed token: tracks the gold price (XAU/USD)">gold · XAU/USD</small>' : "") +
         '</td><td class="r num">' + fmtP(livePrice(r)) + '</td><td><span class="pill ' + r.phase + '">' + r.phase +
-        "</span></td><td>" + next + '</td><td class="num">' + when + "</td></tr>";
+        '</span></td><td class="r num">' + stopCell(r) + "</td><td>" + next + '</td><td class="num">' + when + "</td></tr>";
     }).join("");
   }
   function crossCheck(r) {
@@ -1852,7 +1878,22 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
 
   /* ---------- wiring ---------- */
-  ["q", "fphase", "flist", "fstatus", "fproj", "sort"].forEach(function (id) { $(id).addEventListener("input", renderList); });
+  /* 2026-12-02: filter settings are remembered on this device, and two presets set them in one tap. */
+  var FILTER_IDS = ["fphase", "fproj", "fstop", "fstatus", "flist", "sort"];
+  function saveFilters() { var o = {}; FILTER_IDS.forEach(function (id) { o[id] = $(id).value; }); try { localStorage.setItem("cbm-filters", JSON.stringify(o)); } catch (e) {} }
+  function setFilters(o, note) {
+    FILTER_IDS.forEach(function (id) { var el = $(id), v = o[id] || (id === "sort" ? "date" : "");
+      if ([].some.call(el.options, function (op) { return op.value === v; })) el.value = v; });
+    $("presetnote").textContent = note || ""; saveFilters(); renderList();
+  }
+  try { var savedF = JSON.parse(localStorage.getItem("cbm-filters") || "null"); if (savedF) FILTER_IDS.forEach(function (id) { var el = $(id);
+    if (savedF[id] !== undefined && [].some.call(el.options, function (op) { return op.value === savedF[id]; })) el.value = savedF[id]; }); } catch (e) {}
+  $("pbuy").addEventListener("click", function () { setFilters({ flist: "today" }, "Today's buys: the bot's own rules, fixed at 05:00 PKT."); });
+  $("pnext").addEventListener("click", function () { setFilters({ fproj: "up", fstop: "ok", sort: "green" },
+    "Lean up + stop ≤ 15%, nearest to the green trigger first. Buy only after a daily close above the trigger."); });
+  $("preset").addEventListener("click", function () { setFilters({}, ""); });
+  ["q", "fphase", "flist", "fstatus", "fproj", "fstop", "sort"].forEach(function (id) { $(id).addEventListener("input", function () {
+    if (id !== "q") { saveFilters(); $("presetnote").textContent = ""; } renderList(); }); });
   $("counts").addEventListener("click", function (e) {      // "N today's candidates" -> filter the list to them
     var a = e.target.closest("#todaylink, #watchlink, #t1link, #t2link, #t3link, #rclink, #ylink, #nwlink, #twlink"); if (!a) return;
     e.preventDefault();
