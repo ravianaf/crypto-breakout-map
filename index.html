@@ -827,7 +827,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     document.querySelectorAll("#tbody tr.row").forEach(function (tr) {
       var r = state.byS[tr.dataset.s]; if (!r) return;
       tr.cells[1].textContent = fmtP(livePrice(r));
-      tr.cells[3].innerHTML = nextCell(r);
+      tr.cells[3].innerHTML = stopCell(r); tr.cells[4].innerHTML = nextCell(r);
     });
     updateSelLive(true);
   }
@@ -883,7 +883,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var la = $("livealert"), ls = liveStatus(r);
     if (la) { la.hidden = !ls; la.textContent = ls ? ls.text : ""; }
     var tr = document.querySelector('#tbody tr.row[data-s="' + r.symbol + '"]');
-    if (tr && !fromList) { tr.cells[1].textContent = fmtP(p); tr.cells[3].innerHTML = nextCell(r); }
+    if (tr && !fromList) { tr.cells[1].textContent = fmtP(p); tr.cells[3].innerHTML = stopCell(r); tr.cells[4].innerHTML = nextCell(r); }
     if (Date.now() - lastChartDraw > 2000) { lastChartDraw = Date.now(); drawChart(r); }
   }
 
