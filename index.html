@@ -908,13 +908,18 @@ if (typeof module !== "undefined") module.exports = ENGINE;
        3 "near"    within 3% under the green trigger and inside its estimated move window */
   function closedStatus(r) { return r.closedStatus !== undefined ? r.closedStatus : r.status; }
   function closedQ(r) { return r.closedQ !== undefined ? r.closedQ : r.days_since_last_breakout; }
-  function breakoutLevel(r) {          // the 30-day high before the last closed day (what the bot's 5% chase rule uses)
+  /* 2026-12-03: today's signal is measured like the bot does it (setup_for, close mode): the 30 days BEFORE the
+     signalling close. Its stop, TP1-TP3 and the 15% / 2% checks come from that box; the list's other coins keep the
+     last 30 closed days. Before, a signal's plan included the signal day's own high, so its stop and targets differed
+     from the bot's orders (VSN 3 Dec: stop 0.03404 shown, bot 0.03349). */
+  function sigBox(r) {
+    if (r.modeTf || closedStatus(r) !== "moving up now" || closedQ(r) !== 0) return null;
     var co = state.coinBy && state.coinBy[r.symbol]; if (!co || co.c.length < 32) return null;
-    var k = co.c.length - 1, hi = -Infinity;
-    for (var i = k - 30; i < k; i++) if (co.h[i] > hi) hi = co.h[i];
-    return hi;
+    var k = co.c.length - 1, hi = -Infinity, lo = Infinity;
+    for (var i = k - 30; i < k; i++) { if (co.h[i] > hi) hi = co.h[i]; if (co.l[i] < lo) lo = co.l[i]; }
+    return lo > 0 && co.c[k] > hi ? { hi: hi, lo: lo, close: co.c[k], stop: (hi + lo) / 2, t3: hi * hi / lo } : null;
   }
-  var MAX_SPREAD_PCT = 3;                      // same as the bot's CBM_MAX_SPREAD_PCT
+  var MAX_SPREAD_PCT = 3, MIN_RANGE_PCT = 2;   // same as the bot's CBM_MAX_SPREAD_PCT and CBM_MIN_RANGE_PCT
   function spreadPct(r) { var t = state.tick[r.id] || {}; return t.bid > 0 && t.ask > 0 ? (t.ask / t.bid - 1) * 100 : null; }
   function wideSpread(r) { var x = spreadPct(r); return x !== null && x > MAX_SPREAD_PCT; }
   // 2026-11-17: the bot decides once, at the 00:00 UTC open; the page judges "buy today" on that same open price, not on
@@ -925,16 +930,17 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   // mid-range Stop Loss, in %. The bot skips anything over 15% (see todayTier); this lets the list filter on it.
   var MAX_STOP_PCT = 15;
   function stopPct(r) {
-    var mid = (r.up_trigger + r.down_trigger) / 2; if (!(mid > 0)) return null;
-    return (Math.max(livePrice(r) || 0, r.up_trigger) / mid - 1) * 100;
+    var sb = sigBox(r), mid = sb ? sb.stop : (r.up_trigger + r.down_trigger) / 2; if (!(mid > 0)) return null;
+    return ((sb ? openPrice(r) || livePrice(r) : Math.max(livePrice(r) || 0, r.up_trigger)) / mid - 1) * 100;   // signal: the bot checks the open
   }
   function todayTier(r) {
     var p = livePrice(r);
     if (closedStatus(r) === "moving up now" && closedQ(r) === 0) {
-      var lvl = breakoutLevel(r), p0 = openPrice(r) || p;
-      var stop = (r.up_trigger + r.down_trigger) / 2;   // 2026-10-28: the bot also skips a stop more than 15% below
+      var sb = sigBox(r), lvl = sb && sb.hi, p0 = openPrice(r) || p;
+      var stop = sb && sb.stop;                          // 2026-10-28: the bot also skips a stop more than 15% below
       // 2026-11-14: like the bot, a coin with no real market (ask more than 3% above bid, e.g. IAG 0.05 / 0.3) is no buy
-      if (lvl && p0 / lvl - 1 <= 0.05 && p0 > stop && p0 / stop - 1 <= 0.15 && !wideSpread(r)) return { k: "signal", n: 1, chase: (p0 / lvl - 1) * 100 };
+      if (sb && (sb.hi / sb.lo - 1) * 100 >= MIN_RANGE_PCT && p0 / lvl - 1 <= 0.05 && p0 > stop && p0 / stop - 1 <= 0.15 && !wideSpread(r))
+        return { k: "signal", n: 1, chase: (p0 / lvl - 1) * 100 };
     }
     if (p > r.up_trigger) return { k: "tonight", n: 2 };
     var today = new Date().toISOString().slice(0, 10);
@@ -1309,10 +1315,11 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function planFor(r) {
     var pp = isFinite(r.pp) ? r.pp : 6, qp = isFinite(r.qp) ? r.qp : 4, tick = Math.pow(10, -pp);
-    var entry = roundTo(r.up_trigger, pp, "up") + tick;               // one tick above the 30-day high
+    var sb = (todayTier(r) || {}).k === "signal" ? sigBox(r) : null;   // today's signal: the bot's own levels
+    var entry = sb ? Number(sb.close.toFixed(pp)) : roundTo(r.up_trigger, pp, "up") + tick;   // signal close / one tick above the 30-day high
     entry = Number(entry.toFixed(pp));
-    var tp = roundTo(r.up_target, pp, "down");
-    var slTrig = roundTo((r.up_trigger + r.down_trigger) / 2, pp, "down");   // mid-range stop, as backtested
+    var tp = roundTo(sb ? sb.t3 : r.up_target, pp, "down");
+    var slTrig = roundTo(sb ? sb.stop : (r.up_trigger + r.down_trigger) / 2, pp, "down");   // mid-range stop, as backtested
     var slLimit = roundTo(slTrig * 0.995, pp, "down");                      // 0.5% below the trigger so it fills in a fast drop
     var riskUsd = SIZING.acct * SIZING.risk / 100, perUnit = entry - slLimit;
     var qty = perUnit > 0 ? roundTo(riskUsd / perUnit, qp, "down") : 0;
@@ -1320,7 +1327,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (qty * entry > SIZING.acct * POS_CAP) { qty = roundTo(SIZING.acct * POS_CAP / entry, qp, "down"); capped = true; }
     var lr = Math.log(tp / entry);                                           // Targets 1-2: 1/3 and 2/3 of the way (log), as the bot
     var t1 = roundTo(entry * Math.exp(lr / 3), pp, "down"), t2 = roundTo(entry * Math.exp(2 * lr / 3), pp, "down");
-    return { pp: pp, entry: entry, tp: tp, t1: t1, t2: t2, slTrig: slTrig, slLimit: slLimit, qty: qty, notional: qty * entry,
+    return { sig: !!sb, pp: pp, entry: entry, tp: tp, t1: t1, t2: t2, slTrig: slTrig, slLimit: slLimit, qty: qty, notional: qty * entry,
       riskUsd: qty * perUnit, rewardUsd: qty * (tp - entry), rr: (tp - entry) / (entry - slTrig), capped: capped,
       tooSmall: qty * entry < (r.minUsdt || 1), fee: qty * entry * 2 * COST_SIDE };
   }
@@ -1379,17 +1386,17 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var P = planFor(r), f = function (x) { return x.toFixed(P.pp); }, live = livePrice(r);
     var qtyTxt = P.qty.toFixed(isFinite(r.qp) ? r.qp : 4);
     var warn = [];
-    if (r.status.indexOf("up") >= 0 || live >= P.entry) warn.push("Price is already above the entry. Placing a buy trigger now would fill at once, which means chasing an extended move; the plan assumes you wait for the next setup or accept a worse reward/risk.");
+    if (!P.sig && (r.status.indexOf("up") >= 0 || live >= P.entry)) warn.push("Price is already above the entry. Placing a buy trigger now would fill at once, which means chasing an extended move; the plan assumes you wait for the next setup or accept a worse reward/risk.");
     if (r.bias === "down") warn.push("This coin leans down. Spot trading cannot short, so the only plan is the long one below, and an upward move is the less likely outcome here.");
     if (P.tooSmall) warn.push("At this account size and risk the order is below the exchange minimum of " + (r.minUsdt || 1) + " USDT.");
     if (P.capped) warn.push("Size capped at 20% of your account (the bot's rule); the stop is wide for your risk setting, so actual risk is " + fmtUsd(P.riskUsd) + ".");
     var bfx = btcFilter();
-    var stopD = (Math.max(live || 0, P.entry) / ((r.up_trigger + r.down_trigger) / 2) - 1) * 100;
+    var stopD = (Math.max(live || 0, P.entry) / P.slTrig - 1) * 100;
     if (stopD > 15) warn.push("Wide stop: the price is " + stopD.toFixed(0) + "% above the Stop Loss (the rule is 15% at most); the bot does not signal these.");
-    var p0 = openPrice(r), lvl0 = breakoutLevel(r);
+    var p0 = openPrice(r), sb0 = sigBox(r), lvl0 = sb0 && sb0.hi;
     if (p0 && lvl0 && closedStatus(r) === "moving up now" && closedQ(r) === 0 && (todayTier(r) || {}).k !== "signal")
       warn.push("Skipped at today's open (00:00 UTC): the price was " + ((p0 / lvl0 - 1) * 100).toFixed(1) + "% from the trigger level and " +
-        ((p0 / ((r.up_trigger + r.down_trigger) / 2) - 1) * 100).toFixed(0) + "% above the stop (rules: at most 5% and 15%). The bot decides at the open, so a later move back into range is not a buy." +
+        ((p0 / sb0.stop - 1) * 100).toFixed(0) + "% above the stop (rules: at most 5% and 15%). The bot decides at the open, so a later move back into range is not a buy." +
         (Math.abs(livePrice(r) / p0 - 1) > 0.10 ? " Since then the price has moved " + ((livePrice(r) / p0 - 1) * 100).toFixed(0) + "%." : ""));
     if (bfx && !bfx.ok) warn.push("Weak market (BTC below its 20-day average): the bot still buys this signal, but moves in a weak market carry more risk. Keep the 1% risk sizing.");
     if (wideSpread(r)) warn.push("No real market: the best sell offer is " + spreadPct(r).toFixed(0) + "% above the best buy offer (the rule is " + MAX_SPREAD_PCT +
@@ -1404,12 +1411,14 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       '<div class="sigcard"><pre class="num" id="sigtext">' + esc(signalTextFor(r, P)) + '</pre>' +
         '<button type="button" class="cp" data-v="' + esc(signalTextFor(r, P)) + '">Copy signal</button>' + tpEtaHtml(r, P) + '</div>' +
       '<div class="steps">' +
-      '<div class="step"><div class="eyebrow">Step 1 · Entry · Spot → Trigger order</div>' +
-        line("Side", "Buy", "", true) + line("Trigger price", f(P.entry), "one tick above the 30-day high " + fmtP(r.up_trigger)) +
+      (P.sig ? '<div class="step"><div class="eyebrow">Step 1 · Entry · today’s signal · Spot → Market order</div>' +
+        line("Side", "Buy", "", true) + line("Signal price", f(P.entry), "the 00:00 UTC daily close above the 30-day high " + fmtP(sigBox(r).hi) + "; the bot buys at the 00:05 UTC open", true)
+      : '<div class="step"><div class="eyebrow">Step 1 · Entry · Spot → Trigger order</div>' +
+        line("Side", "Buy", "", true) + line("Trigger price", f(P.entry), "one tick above the 30-day high " + fmtP(r.up_trigger))) +
         line("Order type", "Market", "", true) + line("Quantity (" + esc(r.base) + ")", qtyTxt) + line("Total (USDT)", P.notional.toFixed(2)) + "</div>" +
       '<div class="step"><div class="eyebrow">Step 2 · Exit · after the buy fills: Spot → Sell → OCO</div>' +
         line("TP limit", f(P.tp), "Target 3, the measured move · +" + ((P.tp / P.entry - 1) * 100).toFixed(1) + "% from Entry") +
-        line("SL trigger price", f(P.slTrig), "middle of the 30-day range · −" + ((1 - P.slTrig / P.entry) * 100).toFixed(1) + "% from Entry") +
+        line("SL trigger price", f(P.slTrig), "middle of the 30-day range" + (P.sig ? " before the signal" : "") + " · −" + ((1 - P.slTrig / P.entry) * 100).toFixed(1) + "% from Entry") +
         line("SL price (Limit)", f(P.slLimit), "0.5% under the trigger so it fills in a fast drop") +
         line("Quantity (" + esc(r.base) + ")", qtyTxt) + line("Total (USDT)", (P.qty * P.tp).toFixed(2), "if the TP fills") + "</div>" +
       "</div>" +
@@ -1518,7 +1527,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
      (ideal 80%). A single coin's own 1000 candles hold too few stretches (55-71% inside the wide window). */
   function tfNote() {
     var sm = state.mode === "1D" ? "the daily 1D (30d)" : "the " + ((STRATS[state.mode] || {}).name || state.mode);
-    return state.tf === state.mode ? "Levels and estimate from " + sm + " strategy." : "Levels and estimate below come from " + sm + " strategy.";
+    return state.tf === state.mode ? "Levels and estimate from " + sm + " view." : "Levels and estimate below come from " + sm + " view.";
   }
   var TF_MIN_STRETCH = 3;              // the engine's MIN_STRETCH (that script has its own scope)
   function qtl(sorted, p) { var i = (sorted.length - 1) * p / 100, lo = Math.floor(i), hi = Math.min(lo + 1, sorted.length - 1); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); }
