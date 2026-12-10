@@ -128,12 +128,77 @@ def coin_universe():
     return bases, names
 
 
+
+# ---- Bitget official announcements (added 2026-12-09) ------------------------------------------
+# Public endpoint, no key. Only notices that NAME a spot coin are kept, so they appear in that coin's
+# "News & summary" box. Copy-trading pair spam, futures / perp / margin / options notices are dropped.
+# A SPOT delisting gets tone -1 (red dot); everything else is neutral. A dead endpoint never breaks the build.
+ANN_URL = "https://api.bitget.com/api/v2/public/annoucements"
+ANN_TYPES = {"coin_listings": "listing", "symbol_delisting": "delisting", "maintenance_system_updates": "maintenance"}
+NOT_SPOT_WORDS = ("MARGIN", "PERP", "FUTURES", "CONTRACT", "OPTION", "AFFILIATE", "COPY TRAD")
+TITLE_STOP = {"USDT", "USDC", "UTA", "VIP", "API", "P2P", "KYC", "IEO", "SPOT", "ETF", "ETFS", "USD", "NEW", "THE", "AND", "FOR"}
+
+
+def ann_fetch(ann_type):
+    for q in ("&limit=50", ""):
+        try:
+            r = json.loads(get(ANN_URL + "?language=en_US&annType=" + ann_type + q, timeout=15))
+            if r.get("code") == "00000":
+                return r.get("data") or []
+        except Exception as e:
+            print(f"bitget {ann_type}{q or ' (plain)'} failed: {type(e).__name__}: {e}")
+    return None
+
+
+def ann_coins(title, bases):
+    """Tickers named in a Bitget title: 'KAVA/USDT', 'NVDUSDT' or a bare uppercase ticker like 'FHE'."""
+    found = set()
+    for t in re.findall(r"(?<![A-Za-z0-9])([A-Z0-9]{2,15})\s*/\s*USDT(?![A-Za-z0-9])", title):
+        if t in bases:
+            found.add(t)
+    for t in re.findall(r"(?<![A-Za-z0-9])([A-Z0-9]{2,12})USDT(?![A-Za-z0-9])", title):
+        if t in bases:
+            found.add(t)
+    for t in re.findall(r"(?<![A-Za-z0-9$])([A-Z0-9]{3,12})(?![A-Za-z0-9])", title):
+        if t in bases and t not in NOT_TICKERS and t not in TITLE_STOP:
+            found.add(t)
+    return sorted(found)
+
+
+def bitget_notices(bases):
+    out, bad = [], 0
+    for ann_type, kind in ANN_TYPES.items():
+        rows = ann_fetch(ann_type)
+        if rows is None:
+            bad += 1
+            continue
+        for a in rows:
+            title = clean(a.get("annTitle"), 240)
+            if not title or a.get("annSubType") == "copy_trading" or any(w in title.upper() for w in NOT_SPOT_WORDS):
+                continue
+            if a.get("annSubType") in ("futures", "margin"):
+                continue
+            coins = ann_coins(title, bases)
+            if not coins:
+                continue
+            try:
+                ts = int(a.get("cTime") or 0) // 1000
+            except ValueError:
+                continue
+            out.append({"ts": ts, "title": title, "desc": "Official Bitget announcement (" + kind + "): " + title + ".",
+                        "link": a.get("annUrl") or "https://www.bitget.com/support", "src": "Bitget Notice",
+                        "coins": coins, "tone": -1 if kind == "delisting" else 0, "pre": True})
+    return out, bad
+
+
 def tag(items, bases, names):
     ticker_re = {b: re.compile(r"(?:\$" + re.escape(b) + r"\b)|(?:(?<![A-Za-z0-9$])" + re.escape(b) + r"(?![A-Za-z0-9]))")
                  for b in bases if len(b) >= 3 and b not in NOT_TICKERS and b.isalnum()}
     dollar_only = {b: re.compile(r"\$" + re.escape(b) + r"\b") for b in bases if b in NOT_TICKERS or len(b) < 3}
     name_re = {b: re.compile(r"\b" + re.escape(n) + r"\b", re.I) for b, n in names.items()}
     for it in items:
+        if it.pop("pre", False):          # Bitget notices are tagged in bitget_notices()
+            continue
         text = it["title"] + " " + it["desc"]
         coins = set()
         for b, rx in ticker_re.items():
@@ -162,6 +227,13 @@ def main():
             ok.append(f"{name} {len(got)}")
         except Exception as e:
             print(f"feed failed: {name}: {type(e).__name__}: {e}")
+    bases, names = coin_universe()
+    try:
+        notices, bad = bitget_notices(set(bases))
+        items += notices
+        ok.append(f"Bitget Notice {len(notices)}" + (f" ({bad} of {len(ANN_TYPES)} lists failed)" if bad else ""))
+    except Exception as e:                  # never let the notice feed break the RSS news
+        print(f"bitget notices skipped: {type(e).__name__}: {e}")
     cutoff = time.time() - KEEP_DAYS * 86400
     seen, uniq = set(), []
     for it in sorted(items, key=lambda x: -x["ts"]):
@@ -169,7 +241,6 @@ def main():
         if it["ts"] >= cutoff and key not in seen:
             seen.add(key)
             uniq.append(it)
-    bases, names = coin_universe()
     uniq = tag(uniq[:MAX_ITEMS], bases, names)
     out = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "sources": ok, "items": uniq}
     with open("news.json", "w", encoding="utf-8") as f:

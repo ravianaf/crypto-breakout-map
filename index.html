@@ -1132,6 +1132,14 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       mb.innerHTML = (bf.ok ? "🟢 <b>Market strong</b> · BTC closed " : "🟠 <b>Weak market</b> · BTC closed ") + fmtP(bf.close) +
         ", " + Math.abs(gapPct).toFixed(1) + "% " + (bf.ok ? "above" : "below") + " its 20-day average " + fmtP(bf.avg) +
         (bf.ok ? " · buys are ON" : " · the bot still buys every signal, but these trades carry more risk");
+      var nv = state.nvda;
+      if (nv && !nv.failed) {
+        var ng = (nv.close / nv.avg - 1) * 100;
+        mb.innerHTML += ' <span title="Bitget NVDA perpetual (trades 24/7). Context only: it does not change any buy signal. Outside US market hours it reflects perp traders, not the stock.">' +
+          "· NVDA " + (nv.ok ? "🟢" : "🟠") + " closed " + fmtP(nv.close) + ", " + Math.abs(ng).toFixed(1) + "% " + (nv.ok ? "above" : "below") + " its 20-day average (context only)</span>";
+      } else if (nv && nv.failed) {
+        mb.innerHTML += " · NVDA unavailable";
+      }
     }
     $("counts").innerHTML = "<span><b>" + rows.length + "</b> coins analysed</span><span><b>" + ph.bull + "</b> bull</span><span><b>" + ph.sideways + "</b> sideways</span><span><b>" +
       ph.bear + "</b> bear</span><span><b>" + now + "</b> left the range in the last 2 days</span><span><b>" + up + "</b> above the green trigger now</span><span><b>" + dn + "</b> below the red trigger now</span><span><b>" + state.skipped + "</b> too new to analyse</span>" +
@@ -1644,6 +1652,25 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     return ((r.up_trigger / p - 1) * 100).toFixed(2) + "% under the green trigger · " + ((1 - r.down_trigger / p) * 100).toFixed(2) + "% above the red";
   }
 
+  /* ---------- NVDA context (2026-12-09): Bitget's NVDA perpetual (NVDAUSDT) trades 24/7 and tracked the real share price to
+     within 0.4% in a manual check. Shown beside the BTC banner for CONTEXT ONLY: it never changes a buy signal.
+     Off US hours it is perp traders' price, not the stock's, so treat weekend moves as indicative. ---------- */
+  state.nvda = null;
+  function loadNvda() {
+    var url = "https://api.bitget.com/api/v2/mix/market/candles?symbol=NVDAUSDT&productType=USDT-FUTURES&granularity=1Dutc&limit=30";
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (d) {
+      if (!d || d.code !== "00000" || !d.data) throw new Error("bad reply");
+      var rows = d.data.map(function (x) { return { t: +x[0], c: +x[4] }; }).filter(function (x) { return x.c > 0; }).sort(function (a, b) { return a.t - b.t; });
+      if (rows.length && rows[rows.length - 1].t + DAYMS > Date.now()) rows.pop();          // drop today's still-forming candle
+      if (rows.length < 20) throw new Error("too few candles");
+      var last = rows.slice(-20), avg = 0; last.forEach(function (x) { avg += x.c; }); avg /= 20;
+      var close = rows[rows.length - 1].c;
+      state.nvda = { ok: close > avg, close: close, avg: avg };
+    }).catch(function () { state.nvda = { failed: true }; })
+      .then(function () { if (state.rows && state.rows.length) renderCounts(); });
+  }
+  setInterval(loadNvda, 30 * 60 * 1000);
+
   /* ---------- news: built every 30 min by the repo's scheduled job (news.json, same site) ---------- */
   state.news = null;
   function loadNews() {
@@ -1983,6 +2010,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   });
   wsConnect();
   loadNews();
+  loadNvda();
   fullLoad();
 })();
 </script>
