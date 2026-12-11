@@ -188,7 +188,7 @@ td.r, th.r { text-align: right; }
   <header>
     <div class="eyebrow" id="asof">Spot · USDT pairs · daily candles</div>
     <h1>Trading Signals</h1>
-    <p class="sub">Every spot coin's 30-day range, key levels, estimated move window and trade plan, live.</p>
+    <p class="sub">Every spot coin's key levels, estimated move window and trade plan, live.</p>
   </header>
 
   <div class="livebar" aria-live="polite">
@@ -200,7 +200,7 @@ td.r, th.r { text-align: right; }
   <section class="guide" aria-labelledby="guide-h">
     <h2 id="guide-h">How to use these signals</h2>
     <ol>
-      <li><b>Check the market</b><span>The banner above the list shows BTC against its 20-day average. 🟢 STRONG = normal buys. 🟠 WEAK (BTC below it) = the bot still buys every signal, but trades in a weak market carry more risk.</span></li>
+      <li><b>Check the market</b><span>The banner above the list shows BTC against its 20-day average. 🟢 STRONG = normal buys. 🟠 WEAK (BTC below it) = signals still count, but trades in a weak market carry more risk.</span></li>
       <li><b>After 00:00 UTC, open Lists → ★ Today's candidates</b><span>"★ buy today" is the signal: a daily close above the green trigger, still within 5% of it. "Within 3%" coins are a watch list.</span></li>
       <li><b>Open the coin and check it</b><span>Skip it if it leans down, trades little, is more than 5% above the trigger, or the price is more than 15% above the Stop Loss. The lean is only a hint.</span></li>
       <li><b>Size the trade</b><span>Enter your account size and risk % (1% suggested) in the calculator; the quantity is sized so the stop costs exactly that.</span></li>
@@ -212,11 +212,6 @@ td.r, th.r { text-align: right; }
     <p class="note">Signals are analysis, not financial advice. Trading carries risk: paper-trade first and only risk what you can afford to lose.</p>
   </section>
 
-  <section class="truth" aria-labelledby="truth-h">
-    <h2 id="truth-h">How often this method was right</h2>
-    <p id="truth-intro">Calculated from live data once the candles load.</p>
-    <div class="tiles" id="tiles"></div>
-  </section>
 
   <div class="mfbar" id="mfbar" aria-live="polite">Market: checking BTC…</div>
   <div class="counts" id="counts"></div>
@@ -226,22 +221,22 @@ td.r, th.r { text-align: right; }
       <div class="mtabs" role="tablist" aria-label="Market"><button type="button" role="tab" class="mtab" data-m="crypto" aria-selected="true">Crypto</button><button type="button" role="tab" class="mtab" data-m="forex" aria-selected="false">Forex</button><button type="button" role="tab" class="mtab" data-m="stocks" aria-selected="false">Stocks</button></div>
       <p class="soon" id="soon" hidden></p>
       <div class="filters">
-        <div class="presets"><button type="button" id="pbuy" title="Today's buy signals: closed above the trigger at 05:00 PKT and passed every bot rule">★ Buy now</button><button type="button" id="pnext" title="Coins that lean up, have a stop within 15%, nearest to the green trigger first">👀 Next to buy</button><button type="button" id="preset" title="Clear every filter">Reset</button><small id="presetnote"></small></div>
+        <div class="presets"><button type="button" id="pbuy" title="Today's buy signals: closed above the trigger at the 00:00 UTC daily close and passed every check">★ Buy now</button><button type="button" id="pnext" title="Coins that lean up, have a stop within 15%, nearest to the green trigger first">👀 Next to buy</button><button type="button" id="preset" title="Clear every filter">Reset</button><small id="presetnote"></small></div>
         <div class="fgroup">1 · Which coins</div>
         <label class="fl"><span>Search</span><input id="q" type="search" placeholder="Search coin, e.g. SOL or GOLD" autocomplete="off" aria-label="Search coins"></label>
         <label class="fl"><span>Phase</span><select id="fphase" aria-label="Phase"><option value="">All phases</option><option value="bull">Bull</option><option value="sideways">Sideways</option><option value="bear">Bear</option></select></label>
         <label class="fl"><span>Direction</span><select id="fproj" aria-label="Projected move"><option value="">Any projected move</option><option value="up">Green Projected Move</option><option value="down">Red Projected Move</option></select></label>
         <div class="fgroup">2 · Trade quality</div>
-        <label class="fl"><span>Stop width</span><select id="fstop" aria-label="Stop width"><option value="">Any stop width</option><option value="ok">✅ Bot-eligible: stop ≤ 15% below entry</option><option value="wide">⚠️ Wide stop (over 15%, bot skips)</option></select></label>
+        <label class="fl"><span>Stop width</span><select id="fstop" aria-label="Stop width"><option value="">Any stop width</option><option value="ok">✅ Stop ≤ 15% below entry</option><option value="wide">⚠️ Wide stop (over 15%)</option></select></label>
         <label class="fl"><span>Status vs triggers</span><select id="fstatus" aria-label="Status"><option value="">Any status</option><option value="above_up">▲ Above the green (up) trigger now</option><option value="below_down">▼ Below the red (down) trigger now</option><option value="near_up">Within 3% under the green trigger</option><option value="near_down">Within 3% above the red trigger</option><option value="broke_up">▲ Moved up (daily close, last 2 days)</option><option value="broke_down">▼ Moved down (daily close, last 2 days)</option><option value="ranging">Inside the range</option></select></label>
         <div class="fgroup">3 · Ready-made list and order</div>
-        <label class="fl"><span>List (overrides sort)</span><select id="flist" aria-label="Lists"><option value="">All coins (no list)</option><option value="soonest">📅 Soonest est. move</option><option value="today">★ Buy today (fixed after 05:00 PKT)</option><option value="watch">👀 Watch for tonight's close</option><option value="gainers">🔥 Top gainers, 24 h</option><option value="thisweek">📅 This week's candidates</option><option value="nextweek">📅 Next week's candidates</option><option value="t1day">⚡ TP1 hit in next 24 hours</option><option value="t2day">⚡ TP2 hit in next 24 hours</option><option value="t3day">⚡ TP3 hit in next 24 hours</option><option value="yellow">📅 Entered yellow zone today</option><option value="reclaim">🔄 Red-line reclaim (bear-trap check)</option></select></label>
+        <label class="fl"><span>List (overrides sort)</span><select id="flist" aria-label="Lists"><option value="">All coins (no list)</option><option value="soonest">📅 Soonest est. move</option><option value="today">★ Buy today (fixed after 00:00 UTC)</option><option value="watch">👀 Watch for tonight's close</option><option value="gainers">🔥 Top gainers, 24 h</option><option value="thisweek">📅 This week's candidates</option><option value="nextweek">📅 Next week's candidates</option><option value="t1day">⚡ TP1 hit in next 24 hours</option><option value="t2day">⚡ TP2 hit in next 24 hours</option><option value="t3day">⚡ TP3 hit in next 24 hours</option><option value="yellow">📅 Entered yellow zone today</option><option value="reclaim">🔄 Red-line reclaim (bear-trap check)</option></select></label>
         <label class="fl"><span>Sort by</span><select id="sort" aria-label="Sort"><option value="date">Soonest est. move</option><option value="near">Closest to a trigger</option><option value="green">Closest to green trigger</option><option value="yellow">Closest to yellow zone</option><option value="squeeze">Tightest squeeze</option><option value="vol">Highest 24h volume</option><option value="mcap">Largest market cap</option><option value="price">Highest price</option><option value="az">A to Z</option></select></label>
       </div>
       <div class="listmeta"><span id="shown"></span><span><button id="copy" type="button">Copy list as CSV</button> <span id="copied" class="copied" aria-live="polite"></span></span></div>
       <div class="tablebox">
         <table>
-          <thead><tr><th>Coin</th><th class="r">Price</th><th>Phase</th><th class="r" title="How far the Stop Loss sits below the entry. The bot only buys at 15% or less.">Stop</th><th>Next</th><th>Est. move</th></tr></thead>
+          <thead><tr><th>Coin</th><th class="r">Price</th><th>Phase</th><th class="r" title="How far the Stop Loss sits below the entry. Signals need 15% or less.">Stop</th><th>Next</th><th>Est. move</th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
       </div>
@@ -254,35 +249,29 @@ td.r, th.r { text-align: right; }
     <summary>Glossary &amp; method</summary>
     <dl class="defs">
       <dt>Phase</dt><dd>Bull: price &gt; 50-day avg &gt; 200-day avg, rising. Bear: the mirror image. Sideways: anything else.</dd>
-      <dt>Green / red trigger</dt><dd>The 30-day high / low. A daily close beyond it is a move up / move down.</dd>
+      <dt>Green / red trigger</dt><dd>The upper / lower key level. A daily close beyond it is a move up / move down.</dd>
       <dt>Arrows</dt><dd>▲ now / ▼ now: left the range in the last 2 days. ▲ above / ▼ below: past a trigger today, unconfirmed. ▲ up / ▼ down: the lean.</dd>
-      <dt>Est. move window</dt><dd>Middle 60% of when coins sitting as far from their nearer trigger as this one (measured in
-        the coin's own daily swings) closed beyond their 30-day range in the past (yellow band); the wide window covers 80%. Other chart
-        timeframes use the coin's past quiet stretches.</dd>
+      <dt>Est. move window</dt><dd>Middle 60% of past timing for coins in a similar position (yellow band); the wide window covers 80%.</dd>
       <dt>Lean</dt><dd>Bull leans up, bear down, sideways follows the half of the range the price is in.</dd>
-      <dt>Lists</dt><dd>★ Buy today (closed above the trigger at 00:00 UTC / 05:00 PKT and passes the bot's rules: fixed for the
-        day, the coins the bot buys at 05:05 PKT), 👀 Watch for tonight's close (above the trigger now, or within 3% of it inside its
+      <dt>Lists</dt><dd>★ Buy today (closed above the trigger at the 00:00 UTC daily close and passes every check: fixed for the
+        day), 👀 Watch for tonight's close (above the trigger now, or within 3% of it inside its
         window: these move with the live price and only count if the daily close confirms them), This &amp; Next week's (lean up, trigger within 15%, ≥ $0.1M volume, most likely date that week), Soonest, Yellow zone today, TP1–3 in 24 hours (≥ 40% chance), Top gainers (the 15 biggest 24-hour risers with ≥ $0.1M volume, with
         their type and distance to the trigger; shown to watch, not to buy).</dd>
-      <dt>Red-line reclaim</dt><dd>Closed below the 30-day low in the last 5 days, now back above it. A watch list, not a buy.</dd>
-      <dt>Green / red projected move</dt><dd>The sloped line from a trigger to a dot labelled "target". Green: from the green trigger up to
-        green trigger² ÷ red trigger (the range's height again above the 30-day high, log scale; TP3 of the plan). Red: from the red
-        trigger down by the same proportion (red trigger² ÷ green trigger). The line is solid when that is the likely direction (the
+      <dt>Red-line reclaim</dt><dd>Closed below the red trigger in the last 5 days, now back above it. A watch list, not a buy.</dd>
+      <dt>Green / red projected move</dt><dd>The sloped line from a trigger to a dot labelled "target". Green: from the green trigger up to TP3 of the plan. Red: from the red trigger down. The line is solid when that is the likely direction (the
         coin is moving that way now, or leans that way) and dotted and faded otherwise; its length is the typical number of days the
         move took in past moves. A goal, not a ceiling. The
         Projected move filter lists coins whose green or red line is the solid one.</dd>
-      <dt>Targets 1–3 / Stop</dt><dd>One third, two thirds and the full measured move (range height above the trigger, log scale). Stop = middle of the range.</dd>
+      <dt>Targets 1–3 / Stop</dt><dd>Three take-profit checkpoints above the entry and a stop below it, shown in each trade plan.</dd>
       <dt>Squeeze</dt><dd>Range width vs the past year; tight squeezes often, not always, come before moves.</dd>
-      <dt>Timeframe views</dt><dd>The same levels on 15m–1W candles. 1D (30d) is the main view; the signals use it.</dd>
+      <dt>Timeframe views</dt><dd>The same levels on 15m–1W candles. 1D is the main view; the signals use it.</dd>
       <dt>Provisional</dt><dd>Phase, status and windows update every 30 minutes with today's candle; triggers and the plan stay fixed until 00:00 UTC.</dd>
-      <dt>Accuracy tiles</dt><dd>The method re-run as of 60 days ago and scored against what happened since.</dd>
       <dt>Data</dt><dd>Exchange candles and prices (live), a second exchange for the cross-check, CoinGecko market caps, public news feeds. Stablecoins and tokenized stocks excluded.</dd>
     </dl>
   </details>
 </div>
 
 <script id="engine">
-/* Analysis engine: a line-for-line port of cycle_breakout_report.py. Pure functions, no DOM. */
 var ENGINE = (function () {
   var BOX = 30, MIN_STRETCH = 3, BT = 60;
   function rollingMean(a, w) {
@@ -299,7 +288,7 @@ var ENGINE = (function () {
     }
     return out;
   }
-  function pctl(sorted, p) {               // numpy default 'linear', including numpy's _lerp rounding
+  function pctl(sorted, p) {
     var idx = (sorted.length - 1) * p / 100, lo = Math.floor(idx), hi = Math.min(lo + 1, sorted.length - 1), t = idx - lo;
     var a = sorted[lo], b = sorted[hi], diff = b - a;
     return t >= 0.5 ? b - diff * (1 - t) : a + diff * t;
@@ -315,13 +304,11 @@ var ENGINE = (function () {
     return ev;
   }
   function prepare(coin) {
-    coin.ev = events(coin.h, coin.l, coin.c);   // causal: ev[d] uses only data <= d
+    coin.ev = events(coin.h, coin.l, coin.c);
     coin.sma50 = rollingMean(coin.c, 50);
     coin.sma200 = rollingMean(coin.c, 200);
     var m20 = rollingMean(coin.c, 20), s20 = rollingStd(coin.c, 20);
     coin.bw = m20.map(function (m, i) { return 4 * s20[i] / m; });
-    // 2026-11-22: distance from the close to the nearer 30-day trigger, in units of the coin's daily volatility
-    // (20-day std of daily log returns). The move window is read from this (see trigWindow).
     var n = coin.c.length; coin.zt = new Array(n).fill(NaN);
     for (var t = BOX + 20; t < n; t++) {
       var hi = -Infinity, lo = Infinity, k, s = 0, s2 = 0;
@@ -347,11 +334,6 @@ var ENGINE = (function () {
     var w = {}; [10, 25, 50, 75, 90].forEach(function (p) { w[p] = pctl(rem, p); });
     return { win: w, src: src };
   }
-  /* 2026-11-22: move window from how far the price sits from its nearer trigger (in daily-volatility units), learned
-     from every coin's past days whose next-60-day outcome was already known: the days until the next daily close beyond
-     the 30-day range, by distance bucket. Checked on local candles (window_feat_run2.js): the middle-60% window caught
-     57.8% (7 starts, 60-90 days ago) and 61.2% (6 unseen earlier starts) at ~25 days wide; the old quiet-stretch window
-     caught 49-50% at that width and 41% for its middle 50%. Moves in either direction count. */
   var Z_EDGES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4.5, 7], WIN_PCTS = [10, 20, 25, 50, 75, 80, 90];
   function zBucket(z) { var i = 0; while (i < Z_EDGES.length && z > Z_EDGES[i]) i++; return i; }
   function trigTable(coins, cut) {
@@ -413,7 +395,7 @@ var ENGINE = (function () {
     if (hist.length > 30) { var below = 0; hist.forEach(function (v) { if (v < coin.bw[t]) below++; }); sq = below / hist.length * 100; }
     var st = stretches(coin.ev, t), tw = trigWindow(coin, t, trigTab),
       wf = tw ? { win: tw, src: "trigger distance" } : windowFor(st.gaps, st.q, poolGaps);
-    if (wf.win && !tw) { wf.win[20] = wf.win[25]; wf.win[80] = wf.win[75]; }        // fallback: quiet-stretch window
+    if (wf.win && !tw) { wf.win[20] = wf.win[25]; wf.win[80] = wf.win[75]; }
     var bias = phase === "bull" ? "up" : phase === "bear" ? "down" :
       ((c[t] >= (bh + bl) / 2 && (isNaN(s50[t]) || c[t] >= s50[t])) ? "up" : "down");
     var ms = moveStats(coin, t);
@@ -430,7 +412,6 @@ var ENGINE = (function () {
       days_to_target_median: mvDays, target_hit_rate_hist_pct: ms.n ? ms.hits / ms.n * 100 : NaN, target_stats_source: mvSrc,
       _win: wf.win
     };
-    // Python adds timedelta(days=float), which rounds to whole microseconds before .date() floors it
     [10, 20, 25, 50, 75, 80, 90].forEach(function (p) {
       var v = wf.win ? wf.win[p] : null;
       r["bo_p" + p] = v != null && isFinite(v) ? addDays(asOf, Math.floor(Math.round(v * 864e8) / 864e8)) : null;
@@ -447,15 +428,13 @@ var ENGINE = (function () {
     });
     return { gaps: gaps, mv: mv, tab: trigTable(coins, cut) };
   }
-  // 2026-11-15: scored from several starting days (60, 65, ... 90 days ago), not one, so a single unusual week does not
-  // swing the tiles; each start is judged on the BT days that followed it. Misses are split into early / late / none.
   var BT_STARTS = [0, 5, 10, 15, 20, 25, 30];
-  function backtest(coins) {
+  function pastRuns(coins) {
     var rows = [];
-    BT_STARTS.forEach(function (extra) { rows = rows.concat(backtestFrom(coins, BT + extra)); });
+    BT_STARTS.forEach(function (extra) { rows = rows.concat(pastRunsFrom(coins, BT + extra)); });
     return summarize(rows);
   }
-  function backtestFrom(coins, cut) {
+  function pastRunsFrom(coins, cut) {
     var P = pools(coins, cut), rows = [];
     coins.forEach(function (co) {
       var n = co.c.length; if (n < BOX + 60 + cut) return;
@@ -471,9 +450,7 @@ var ENGINE = (function () {
       }
       var w = p._win;
       rows.push({ phase: p.phase, bias: p.bias, as_of: p.as_of, day: day, dir: dir,
-        // 2026-11-22: the main window is the middle 60% (20th-80th percentile)
         in50: day !== null && w[20] <= day && day <= w[80], in80: day !== null && w[10] <= day && day <= w[90],
-        // 2026-11-15: a window that ends after the BT days scored can't be judged yet (no move so far is not a miss)
         done50: w[80] <= BT, done80: w[90] <= BT,
         early: day !== null && day < w[20], late: day !== null && day > w[80],
         dirOk: dir ? dir === p.bias : null, hit: hit });
@@ -486,7 +463,7 @@ var ENGINE = (function () {
     var mean = function (arr, f) { return arr.length ? arr.filter(f).length / arr.length * 100 : NaN; };
     var byPhase = {};
     ["bull", "bear", "sideways"].forEach(function (ph) { var g = broke.filter(function (r) { return r.phase === ph; }); if (g.length) byPhase[ph] = mean(g, function (r) { return r.dirOk; }); });
-    return { coins_scored: rows.length, in_p25_p75_pct: mean(due50, function (r) { return r.in50; }), n50: due50.length,
+    return { coins_checked: rows.length, in_p25_p75_pct: mean(due50, function (r) { return r.in50; }), n50: due50.length,
       in_p10_p90_pct: mean(due80, function (r) { return r.in80; }), n80: due80.length,
       in_p25_p75_all_pct: mean(rows, function (r) { return r.in50; }),
       dir_correct_pct: mean(broke, function (r) { return r.dirOk; }),
@@ -501,8 +478,7 @@ var ENGINE = (function () {
     var usable = coins.filter(function (co) { return co.c.length >= BOX + 40; }).map(prepare);
     var P = pools(usable, 0);
     var rows = usable.map(function (co) { var r = analyze(co, co.c.length - 1, P.gaps, P.mv, P.tab); delete r._win; return r; });
-    // the 30-minute provisional re-run does not use the accuracy check, so it skips it (it scores 7 starting days)
-    return { rows: rows, summary: opts && opts.noBacktest ? null : backtest(usable), coins: usable };
+    return { rows: rows, summary: opts && opts.noHistory ? null : pastRuns(usable), coins: usable };
   }
   return { run: run, analyze: analyze, prepare: prepare, pools: pools, BOX: BOX };
 })();
@@ -514,14 +490,11 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var NS = "http://www.w3.org/2000/svg", DAY = 86400, DAYMS = 864e5, HIST = 420, LIST_REFRESH_MS = 10 * 1000;
-  // 2026-11-17 (user: include XAU/USD): the exchange has no XAU/USD spot market; gold is listed as gold-backed tokens that
-  // track it 1:1 (XAUT = Tether Gold, PAXG = Pax Gold). They are analysed like every coin; search "gold" / "XAU" or #XAUUSD finds them.
   var GOLD_BASES = { XAUT: 1, PAXG: 1 }, GOLD_Q = /^(GOLD|XAU|XAUUSD|XAU\/USD|XAUUSDT)$/;
   var API = "https://api.bitget.com/api/v2/spot";
   var STABLES = ["USAT","U","USDC","FDUSD","TUSD","DAI","USDD","PYUSD","USDE","BUSD","EUR","EURT","USTC","USDP","GUSD","FRAX","LUSD","GHO","USD1","RLUSD","USDS","USDG","EURC","USDT","BFUSD","USDF"];
   var state = { coins: [], rows: [], byS: {}, summary: null, tick: {}, bn: {}, cg: {}, sel: null, lastRefresh: 0, asOf: null, skipped: 0, busy: false };
 
-  /* ---------- formatting ---------- */
   var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   function fmtP(x) {
     if (x == null || !isFinite(x)) return "–";
@@ -539,7 +512,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function pct(x, d) { return (x == null || !isFinite(x)) ? "–" : x.toFixed(d || 0) + "%"; }
   function toTs(iso) { return iso ? Date.parse(iso + "T00:00:00Z") / 1000 : null; }
   function fmtD(iso) { if (!iso) return "–"; var d = new Date(iso + "T00:00:00Z"); return d.getUTCDate() + " " + MON[d.getUTCMonth()]; }
-  function fmtRange(a, b) {   // "19–29 Oct" or "28 Oct–6 Nov"
+  function fmtRange(a, b) {
     if (!a || !b) return "–";
     var x = new Date(a + "T00:00:00Z"), y = new Date(b + "T00:00:00Z");
     return x.getUTCMonth() === y.getUTCMonth() ? x.getUTCDate() + "–" + y.getUTCDate() + " " + MON[y.getUTCMonth()] : fmtD(a) + "–" + fmtD(b);
@@ -549,11 +522,10 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var h = sec / 3600;
     return h < 48 ? Math.round(h) + " hours" : h < 24 * 21 ? Math.round(h / 24) + " days" : Math.round(h / 168) + " weeks";
   }
-  function fmtTs(sec, withTime, year) {   // UTC
+  function fmtTs(sec, withTime, year) {
     var d = new Date(sec * 1000);
     return d.getUTCDate() + " " + MON[d.getUTCMonth()] + (year || d.getUTCFullYear() !== new Date().getUTCFullYear() ? " " + d.getUTCFullYear() : "") + (withTime ? " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") : "");
   }
-  // estimated move period of a row or a timeframe view, as text and as timestamps (seconds)
   function estTs(r, pc) { return r.modeTf ? (r.winTs ? r.winTs[pc] : null) : toTs(r["bo_p" + pc]); }
   function estIntraday(r) { return r.modeTf && TF_SEC[r.modeTf] < 86400; }
   function estText(r, pc, year) { var v = estTs(r, pc); return v ? fmtTs(v, estIntraday(r), year) : "–"; }
@@ -572,7 +544,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function setLive(text, mode) { $("livetext").textContent = text; $("dot").className = "dot" + (mode ? " " + mode : ""); }
   function setProg(f) { $("progwrap").hidden = f >= 1; $("prog").style.width = Math.round(f * 100) + "%"; }
 
-  /* ---------- storage (IndexedDB; the page works without it) ---------- */
   var dbp = null;
   function idb() {
     if (dbp) return dbp;
@@ -605,7 +576,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     });
   }
 
-  /* ---------- network ---------- */
   function getJSON(url, tries) {
     tries = tries || 4;
     return fetch(url).then(function (r) {
@@ -631,7 +601,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       for (var k = 0; k < Math.min(n, items.length); k++) next();
     });
   }
-  function lastClosedTs() { var now = Date.now(); return Math.floor(now / DAYMS) * DAYMS - DAYMS; }  // 00:00 UTC of yesterday
+  function lastClosedTs() { var now = Date.now(); return Math.floor(now / DAYMS) * DAYMS - DAYMS; }
 
   function loadSymbols() {
     return getJSON(API + "/public/symbols").then(function (j) {
@@ -648,7 +618,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var m = {}; a.concat(b).forEach(function (k) { m[k[0]] = k; });
     var out = Object.keys(m).map(function (t) { return m[t]; }).sort(function (x, y) { return x[0] - y[0]; });
     var cutoff = Date.now();
-    out = out.filter(function (k) { return k[0] + DAYMS <= cutoff; });   // closed candles only
+    out = out.filter(function (k) { return k[0] + DAYMS <= cutoff; });
     return out.slice(-HIST);
   }
   function loadCandles(s) {
@@ -659,7 +629,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       return getJSON(recentUrl).then(function (j) {
         var recent = parseCandles(j.data);
         if (cached && cached.k && cached.k.length >= HIST - 5) return mergeCandles(cached.k, recent);
-        if (recent.length < 300) return mergeCandles([], recent);               // young coin: that is all there is
+        if (recent.length < 300) return mergeCandles([], recent);
         return getJSON(API + "/market/history-candles?symbol=" + s.id + "&granularity=1Dutc&endTime=" + recent[0][0] + "&limit=200")
           .then(function (h) { return mergeCandles(parseCandles(h.data), recent); });
       }).then(function (k) { kvSet(key, { k: k, at: Date.now() }); return k; });
@@ -682,7 +652,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     return kvGet("coingecko2").then(function (cached) {
       if (cached && Date.now() - cached.at < 12 * 3600e3) { indexCaps(cached.list); return; }
       var list = [], page = 1;
-      function step() {   // 8 pages of 250 (top 2,000); the free API allows a few calls a minute, so pace them
+      function step() {
         if (page > 8) return Promise.resolve();
         return getJSON("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=" + page, 2)
           .then(function (b) {
@@ -701,7 +671,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     });
     return best;
   }
-  function coinIcon(r) {        // CoinGecko logo when the coin is matched, else a letter badge
+  function coinIcon(r) {
     var m = matchCap(r), src = m && m.i ? String(m.i).replace("/large/", "/small/") : "";
     var letter = '<span class="coinicon coinletter" aria-hidden="true">' + esc(r.base.charAt(0)) + "</span>";
     if (!src || !/^https:\/\//.test(src)) return letter;
@@ -709,7 +679,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function livePrice(r) { var t = state.tick[r.id]; return t && t.last ? t.last : r.close; }
 
-  /* ---------- main load / refresh ---------- */
   function fullLoad() {
     if (state.busy) return; state.busy = true; state.lastFull = Date.now();
     setLive("Loading coin list…"); setProg(0.02);
@@ -730,7 +699,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         function (d, n) { setProg(0.05 + 0.85 * d / n); setLive("Loading daily candles: " + d + " of " + n + " coins"); })
         .then(function () {
           if (!failed.length) return;
-          // the exchange throttles bursts from a brand-new visitor; retry the misses slowly
           var retry = failed.splice(0);
           setLive("Retrying " + retry.length + " coins the exchange throttled…");
           return pool(retry, 1, function (s) {
@@ -742,7 +710,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       return new Promise(function (res) { setTimeout(function () { res(coins); }, 30); });
     }).then(function (coins) {
       coins.sort(function (a, b) { return a.symbol < b.symbol ? -1 : 1; });
-      var out = ENGINE.run(coins);
+      var out = ENGINE.run(coins, { noHistory: true });
       state.coins = out.coins; state.summary = out.summary;
       state.coinBy = {}; out.coins.forEach(function (co) { state.coinBy[co.symbol] = co; }); state.skipped = syms.length - out.coins.length - (state.failed || 0);
       var cbyS = {}; out.coins.forEach(function (co) { cbyS[co.symbol] = co; });
@@ -754,10 +722,10 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       setProg(1);
       renderAll();
       liveOk();
-      state.intradayAt = 0;                 // today's provisional pass runs right after this
+      state.intradayAt = 0;
       setTimeout(runIntraday, 500);
       var refreshCapsView = function () { var r = state.byS[state.sel]; if (r && !document.querySelector(".plan input:focus")) select(r.symbol); };
-      loadMarketCaps(refreshCapsView).then(refreshCapsView);   // in the background; never holds up the page
+      loadMarketCaps(refreshCapsView).then(refreshCapsView);
     }).catch(function (e) {
       setProg(1);
       state.loadError = e.message;
@@ -766,10 +734,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function liveOk() { statusTick(); }
 
-  /* ---------- intraday re-analysis: every 30 min, including today's still-forming candle ----------
-     Phase, status ("moving now"), squeeze, bias and the estimated windows come from this
-     provisional pass. Trigger / target / stop prices and the trade plan stay on the last 30 CLOSED
-     days: they are today's levels (the same ones the Telegram bot watches) and must not move intraday. */
   var INTRADAY_MS = 30 * 60 * 1000;
   var PROV_KEYS = ["phase", "phase_detail", "status", "bias", "squeeze_pctile", "days_since_last_breakout", "last_breakout_dir",
                    "bo_p10", "bo_p20", "bo_p25", "bo_p50", "bo_p75", "bo_p80", "bo_p90", "window_source", "past_quiet_stretches"];
@@ -788,7 +752,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
           ts: co.ts.concat([k[0]]), o: co.o.concat([k[1]]), h: co.h.concat([k[2]]), l: co.l.concat([k[3]]),
           c: co.c.concat([k[4]]), v: co.v.concat([k[5]]) };
       }).filter(Boolean);
-      var out = ENGINE.run(prov, { noBacktest: true }), byS = {}, pc = {};
+      var out = ENGINE.run(prov, { noHistory: true }), byS = {}, pc = {};
       out.rows.forEach(function (x) { byS[x.symbol] = x; });
       out.coins.forEach(function (x) { pc[x.symbol] = x; });
       var n = 0;
@@ -804,7 +768,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     }).catch(function () {}).then(function () { state.intradayBusy = false; });
   }
   function parseRaw(arr) { return (arr || []).map(function (k) { return [+k[0], +k[1], +k[2], +k[3], +k[4], +k[6]]; }); }
-  // Status line, redrawn every second: what is streaming and how fresh the list prices are.
   function statusTick() {
     if (state.busy || !state.rows.length) return;
     var age = state.lastRefresh ? Math.round((Date.now() - state.lastRefresh) / 1000) : null;
@@ -816,7 +779,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
                         : (state.intradayBusy ? "updating analysis with today's candle…" : "analysis from the " + fmtDY(state.asOf) + " close")),
       stale ? "err" : "on");
   }
-  // Every 10 s: all prices in one request, updated in place. New daily candle -> full re-analysis.
   function priceRefresh() {
     if (state.busy || state.refreshing) return;
     var needCandles = state.asOf && (Date.parse(state.asOf + "T00:00:00Z") < lastClosedTs());
@@ -839,7 +801,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     updateSelLive(true);
   }
 
-  /* ---------- streaming the open coin (exchange public WebSocket) ---------- */
   var WS = { sock: null, open: false, subbed: null, want: null, retry: 1000, ping: null };
   function wsSend(o) { try { WS.sock.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) {} }
   function wsArg(id) { return { instType: "SPOT", channel: "ticker", instId: id }; }
@@ -876,7 +837,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     WS.subbed = id;
   }
   var selTimer = null, lastChartDraw = 0;
-  function scheduleSel() {               // ~3 pushes a second; repaint at most once a second
+  function scheduleSel() {
     if (selTimer) return;
     selTimer = setTimeout(function () { selTimer = null; updateSelLive(false); }, 1000);
   }
@@ -894,24 +855,14 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (Date.now() - lastChartDraw > 2000) { lastChartDraw = Date.now(); drawChart(r); }
   }
 
-  /* ---------- live status per coin ---------- */
   function liveStatus(r) {
     var p = livePrice(r);
     if (p > r.up_trigger) return { k: "up", text: "Trading above the up trigger now (" + fmtP(r.up_trigger) + "). A daily close above it at 00:00 UTC confirms the move." };
     if (p < r.down_trigger) return { k: "down", text: "Trading below the down trigger now (" + fmtP(r.down_trigger) + "). A daily close below it at 00:00 UTC confirms the move down." };
     return null;
   }
-  /* Today's candidates, in the order the bot would act on them:
-       1 "signal"  left the range at the last daily close and is still within 5% of the trigger level: the bot's
-                   buy for today (it buys at 00:05 UTC; since 2026-11-08 also when BTC is below its 20-day average)
-       2 "tonight" trading above the green trigger now: a daily close there is tomorrow's signal
-       3 "near"    within 3% under the green trigger and inside its estimated move window */
   function closedStatus(r) { return r.closedStatus !== undefined ? r.closedStatus : r.status; }
   function closedQ(r) { return r.closedQ !== undefined ? r.closedQ : r.days_since_last_breakout; }
-  /* 2026-12-03: today's signal is measured like the bot does it (setup_for, close mode): the 30 days BEFORE the
-     signalling close. Its stop, TP1-TP3 and the 15% / 2% checks come from that box; the list's other coins keep the
-     last 30 closed days. Before, a signal's plan included the signal day's own high, so its stop and targets differed
-     from the bot's orders (VSN 3 Dec: stop 0.03404 shown, bot 0.03349). */
   function sigBox(r) {
     if (r.modeTf || closedStatus(r) !== "moving up now" || closedQ(r) !== 0) return null;
     var co = state.coinBy && state.coinBy[r.symbol]; if (!co || co.c.length < 32) return null;
@@ -919,26 +870,20 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     for (var i = k - 30; i < k; i++) { if (co.h[i] > hi) hi = co.h[i]; if (co.l[i] < lo) lo = co.l[i]; }
     return lo > 0 && co.c[k] > hi ? { hi: hi, lo: lo, close: co.c[k], stop: (hi + lo) / 2, t3: hi * hi / lo } : null;
   }
-  var MAX_SPREAD_PCT = 3, MIN_RANGE_PCT = 2;   // same as the bot's CBM_MAX_SPREAD_PCT and CBM_MIN_RANGE_PCT
+  var MAX_SPREAD_PCT = 3, MIN_RANGE_PCT = 2;
   function spreadPct(r) { var t = state.tick[r.id] || {}; return t.bid > 0 && t.ask > 0 ? (t.ask / t.bid - 1) * 100 : null; }
   function wideSpread(r) { var x = spreadPct(r); return x !== null && x > MAX_SPREAD_PCT; }
-  // 2026-11-17: the bot decides once, at the 00:00 UTC open; the page judges "buy today" on that same open price, not on
-  // the live price (BLESS on 17 Nov: 30% above its level at the open -> skipped, then fell back under the level and showed
-  // as a buy all day). The live price is only used when the open is not known yet.
   function openPrice(r) { var t = state.tick[r.id] || {}; return t.openUtc > 0 ? t.openUtc : null; }
-  // 2026-12-02: distance from the entry (the green trigger, or the live price if already above it) down to the
-  // mid-range Stop Loss, in %. The bot skips anything over 15% (see todayTier); this lets the list filter on it.
   var MAX_STOP_PCT = 15;
   function stopPct(r) {
     var sb = sigBox(r), mid = sb ? sb.stop : (r.up_trigger + r.down_trigger) / 2; if (!(mid > 0)) return null;
-    return ((sb ? openPrice(r) || livePrice(r) : Math.max(livePrice(r) || 0, r.up_trigger)) / mid - 1) * 100;   // signal: the bot checks the open
+    return ((sb ? openPrice(r) || livePrice(r) : Math.max(livePrice(r) || 0, r.up_trigger)) / mid - 1) * 100;
   }
   function todayTier(r) {
     var p = livePrice(r);
     if (closedStatus(r) === "moving up now" && closedQ(r) === 0) {
       var sb = sigBox(r), lvl = sb && sb.hi, p0 = openPrice(r) || p;
-      var stop = sb && sb.stop;                          // 2026-10-28: the bot also skips a stop more than 15% below
-      // 2026-11-14: like the bot, a coin with no real market (ask more than 3% above bid, e.g. IAG 0.05 / 0.3) is no buy
+      var stop = sb && sb.stop;
       if (sb && (sb.hi / sb.lo - 1) * 100 >= MIN_RANGE_PCT && p0 / lvl - 1 <= 0.05 && p0 > stop && p0 / stop - 1 <= 0.15 && !wideSpread(r))
         return { k: "signal", n: 1, chase: (p0 / lvl - 1) * 100 };
     }
@@ -947,14 +892,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (r.up_trigger / p - 1 <= 0.03 && r.bo_p10 && r.bo_p10 <= today && (!r.bo_p90 || today <= r.bo_p90)) return { k: "near", n: 3 };
     return null;
   }
-  /* Chance a move coin reaches Target 1 within the next 24 hours. Logistic fit on 2,393 daily move
-     closes (all coins, ~1 year; run 2026-10-13): fitted on the first half, it ranked the unseen second half
-     correctly (predicted 50-65% -> 75% actual, 65%+ -> 90%). Inputs: distance to Target 1, move-day volume
-     vs the 20-day average, first move of a move. Touching Target 1 is not holding it: the next day's close
-     averaged about 0%, so the profit is in a sell order waiting at Target 1. */
-  // logistic coefficients [const, log distance %, log volume ratio, first move] per take-profit, fitted on
-  // daily move closes (all coins, ~1 year). On the unseen half: TP2 predicted 35-50% -> 59% actual, 50%+ -> 87%;
-  // TP3 predicted 35-50% -> 40%, 50%+ -> 95%. TP2 / TP3 touches within a day are rare (13% / 6.5% of moves).
   var TP_MODEL = { 1: [0.2846, -1.0625, 0.6429, 0.38], 2: [0.4262, -1.2864, 0.7157, 0.213], 3: [0.3124, -1.5202, 0.8171, 0.7193] };
   function t1Chance(r) { return tpChance(r, 1); }
   function tpChance(r, n) {
@@ -970,40 +907,33 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var td = todayTier(r); if (!td || td.k === "near") return null;
     var co = state.coinBy && state.coinBy[r.symbol]; if (!co || co.c.length < 52) return null;
     var p = livePrice(r), k = co.c.length - 1, H, L, i, volDay, first = 1;
-    if (td.k === "signal") {                      // left the range at the last close: that day's box and volume
+    if (td.k === "signal") {
       H = -Infinity; L = Infinity;
       for (i = k - 30; i < k; i++) { if (co.h[i] > H) H = co.h[i]; if (co.l[i] < L) L = co.l[i]; }
       volDay = co.v[k];
       for (var j = k - 3; j < k; j++) { var hh = -Infinity; for (i = j - 30; i < j; i++) if (co.h[i] > hh) hh = co.h[i]; if (co.c[j] > hh) first = 0; }
-    } else {                                      // above the trigger today: today's box, last 24h volume
+    } else {
       H = r.up_trigger; L = r.down_trigger;
       volDay = (state.tick[r.id] || {}).vol || 0;
       if (closedStatus(r) !== "ranging") first = 0;
     }
-    var t1 = H * Math.pow(H / L, n / 3), avg = 0, w = TP_MODEL[n];      // TPn on a log scale (n = 3: H^2 / L)
+    var t1 = H * Math.pow(H / L, n / 3), avg = 0, w = TP_MODEL[n];
     for (i = k - 20; i < k; i++) avg += co.v[i]; avg /= 20;
     if (!(t1 > p) || !(avg > 0) || !(volDay > 0)) return null;
     var dist = (t1 / p - 1) * 100, volx = volDay / avg;
     var z = w[0] + w[1] * Math.log(Math.min(300, Math.max(0.3, dist))) + w[2] * Math.log(Math.min(50, Math.max(0.1, volx))) + w[3] * first;
     return { p: 1 / (1 + Math.exp(-z)), t1: t1, dist: dist, volx: volx, n: n };
   }
-  // the coin's estimated move window (the darker yellow band) opens today. Watch list, not a buy: in the
-  // 2026-10-13 test, coins entering it moved down more often than up and averaged -2.7% over the next 14 days.
-  /* Next week's watchlist (2026-10-18, same rules as the channel post): inside the range, leaning up, most likely
-     move date (median of the window) in next Mon-Sun, green trigger within 15% of the price, >= $0.1M volume.
-     Not a buy: like the yellow zone, the window says when a move is likely, not its direction. */
   function nextWeekRange() {
     var d = new Date(), dow = d.getUTCDay() || 7, mon = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 8 - dow));
     var sun = new Date(mon.getTime() + 6 * 86400000);
     return [mon.toISOString().slice(0, 10), sun.toISOString().slice(0, 10)];
   }
-  // This week's candidates (2026-10-20): the same rules for the rest of the current week (today to Sunday).
   function thisWeekRange() {
     var d = new Date(), dow = d.getUTCDay() || 7, sun = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 7 - dow));
     return [d.toISOString().slice(0, 10), sun.toISOString().slice(0, 10)];
   }
   function onThisWeek(r) { return onWatchlist(r, thisWeekRange()); }
-  // Soonest est. move list: inside the range with a window that has not passed yet, soonest most likely date first
   function onSoonest(r) { return r.status === "ranging" && !!r.bo_p50 && r.bo_p80 >= new Date().toISOString().slice(0, 10); }
   function onWatchlist(r, range) {
     if (r.status !== "ranging" || r.bias !== "up" || !r.bo_p50) return false;
@@ -1018,25 +948,21 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var k = co.c.length - 1;
     for (var j = k - 1; j >= k - 5; j--) {
       var lo = Infinity; for (var i = j - 30; i < j; i++) if (co.l[i] < lo) lo = co.l[i];
-      if (co.c[j] < lo && co.c[k] > lo && co.c[k - 1] <= lo && livePrice(r) > lo) return { level: lo, daysAgo: k - j };   // and still above it now
+      if (co.c[j] < lo && co.c[k] > lo && co.c[k - 1] <= lo && livePrice(r) > lo) return { level: lo, daysAgo: k - j };
     }
     return null;
   }
-  // days until the estimated move window (darker yellow band) opens: 0 inside it; coins moving now or
-  // without a window go last
   function yellowDays(r) {
     if (r.status !== "ranging" || !r.bo_p20) return 1e6;
     var today = Date.parse(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
     var a = (Date.parse(r.bo_p20 + "T00:00:00Z") - today) / DAYMS, b = (Date.parse(r.bo_p80 + "T00:00:00Z") - today) / DAYMS;
-    return a > 0 ? a : b >= 0 ? 0 : 1e5;                     // window already over: after the others
+    return a > 0 ? a : b >= 0 ? 0 : 1e5;
   }
   function btcFilter() {
     var co = state.coinBy && state.coinBy["BTC/USDT"]; if (!co || co.c.length < 21) return null;
     var c = co.c, n = c.length, avg = 0; for (var i = n - 20; i < n; i++) avg += c[i]; avg /= 20;
     return { ok: c[n - 1] > avg, close: c[n - 1], avg: avg };
   }
-  // 2026-11-21 (user: "update the webpage too"): the 15 biggest 24-h risers with at least $0.1M traded, as in the bot's
-  // 12-hour gainer report. Shown to watch, not to buy.
   var GAIN_TOP = 15, GAIN_MIN_VOL = 1e5;
   function gainerRank(r) {
     if (!state.gainAt || Date.now() - state.gainAt > 30000) {
@@ -1053,12 +979,10 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var kind = days && days < 71 ? "new coin (" + days + " days)" : p > r.up_trigger ? "above the trigger" : "inside its range";
     return { chg: (t.chg || 0) * 100, kind: kind, dist: d, vol: t.vol || 0 };
   }
-  // Which projected move the 1D chart draws solid: while a coin is moving up / down now, that direction; otherwise its lean.
   function projDir(r) {
     if (r.status && r.status !== "ranging") return r.status.indexOf("up") >= 0 ? "up" : "down";
     return r.bias === "up" ? "up" : "down";
   }
-  // Every status a coin is in right now (a coin can be both "above_up" and "broke_up").
   function statusKey(r) {
     var p = livePrice(r), keys = [];
     if (p > r.up_trigger) keys.push("above_up");
@@ -1068,8 +992,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (r.status === "moving up now") keys.push("broke_up");
     if (r.status === "moving down now") keys.push("broke_down");
     if (r.status === "ranging" && p <= r.up_trigger && p >= r.down_trigger) keys.push("ranging");
-    // 2026-11-29 (user): "buy today" is fixed at the 00:00 UTC close (what the bot buys at 00:05 UTC / 05:05 PKT); the live
-    // "above the trigger" / "within 3%" coins move with the price and are a separate watch list for the next close.
     var tt = todayTier(r); if (tt && tt.k === "signal") keys.push("today"); else if (tt) keys.push("watch");
     if (gainerRank(r)) keys.push("gainers");
     var tc = t1Chance(r); if (tc && tc.p >= 0.4) keys.push("t1day");
@@ -1084,29 +1006,14 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function nearness(r) { var p = livePrice(r); return Math.min(Math.abs(r.up_trigger / p - 1), Math.abs(p / r.down_trigger - 1)); }
 
-  /* ---------- rendering ---------- */
   function renderAll(soft) {
     var s = state.summary, rows = state.rows;
     $("asof").textContent = "Spot · USDT pairs · daily candles to " + fmtDY(state.asOf) + " · " + rows.length + " coins";
-    if (s && s.coins_scored) {
-      $("truth-intro").textContent = "The same method was run as it stood on " + s.starts + " different days from " + fmtDY(s.as_of_first) +
-        " to " + fmtDY(s.as_of) + ", each time using only data up to that day, and scored against what the coins did in the 60 days after (" +
-        s.coins_scored + " coin forecasts). Recalculated each day from live data.";
-      var tiles = [
-        [pct(s.in_p25_p75_pct), "moves landed inside the middle-60% date window",
-          "a well-calibrated 60% window should score about 60% · misses: " + pct(s.early_pct) + " came earlier, " + pct(s.late_pct) +
-          " later, " + pct(s.none_pct) + " no move within 60 days"],
-        [pct(s.in_p10_p90_pct), "landed inside the wide (middle-80%) window", "should score about 80% · " + s.n80 + " coins whose window has passed"],
-        [pct(s.dir_correct_pct), "direction calls were right", "a coin flip scores 50%" + (s.dir_correct_by_phase.bull != null ? "; bull-phase calls " + pct(s.dir_correct_by_phase.bull) : "")],
-        [pct(s.target_hit_30d_pct), "reached the measured-move target within 30 days", "of the coins that left the range"]
-      ];
-      $("tiles").innerHTML = tiles.map(function (t) { return '<div class="tile"><b>' + t[0] + "</b><span>" + t[1] + "</span><em>" + t[2] + "</em></div>"; }).join("");
-    }
     renderCounts();
     renderList(soft);
     if (!state.sel || !state.byS[state.sel]) {
       var hash = (location.hash || "").slice(1).toUpperCase();
-      if (GOLD_Q.test(hash)) hash = "XAUTUSDT";       // #XAUUSD / #GOLD open the gold token (XAU/USD)
+      if (GOLD_Q.test(hash)) hash = "XAUTUSDT";
       var pick = rows.filter(function (r) { return r.symbol.replace("/", "") === hash; })[0] || state.byS["BTC/USDT"] || rows[0];
       if (pick) state.sel = pick.symbol;
     }
@@ -1128,14 +1035,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (bf) {
       var gapPct = (bf.close / bf.avg - 1) * 100;
       mb.className = "mfbar " + (bf.ok ? "on" : "off");
-      // 2026-11-08: the bot now buys in a weak market too (its posts carry a higher-risk note), so this is a warning, not a stop
       mb.innerHTML = (bf.ok ? "🟢 <b>Market strong</b> · BTC closed " : "🟠 <b>Weak market</b> · BTC closed ") + fmtP(bf.close) +
         ", " + Math.abs(gapPct).toFixed(1) + "% " + (bf.ok ? "above" : "below") + " its 20-day average " + fmtP(bf.avg) +
-        (bf.ok ? " · buys are ON" : " · the bot still buys every signal, but these trades carry more risk");
+        (bf.ok ? " · signals are ON" : " · signals still count, but these trades carry more risk");
       var nv = state.nvda;
       if (nv && !nv.failed) {
         var ng = (nv.close / nv.avg - 1) * 100;
-        mb.innerHTML += ' <span title="Bitget NVDA perpetual (trades 24/7). Context only: it does not change any buy signal. Outside US market hours it reflects perp traders, not the stock.">' +
+        mb.innerHTML += ' <span title="NVDA perpetual futures price (trades 24/7). Context only: it does not change any buy signal. Outside US market hours it reflects perp traders, not the stock.">' +
           "· NVDA " + (nv.ok ? "🟢" : "🟠") + " closed " + fmtP(nv.close) + ", " + Math.abs(ng).toFixed(1) + "% " + (nv.ok ? "above" : "below") + " its 20-day average (context only)</span>";
       } else if (nv && nv.failed) {
         mb.innerHTML += " · NVDA unavailable";
@@ -1171,7 +1077,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (!fl && !fsv && srt === "yellow") { var yd = yellowDays(r);
       if (yd < 1e5) return '<span class="arrow-' + r.bias + '" title="Window ' + fmtRange(r.bo_p20, r.bo_p80) + '">📅 ' + (yd === 0 ? "in zone" : "in " + Math.round(yd) + " d") + "</span>"; }
     if (fl === "reclaim") { var rc = redReclaim(r);
-      if (rc) return '<span class="arrow-up" title="Closed below its 30-day low ' + fmtP(rc.level) + " " + rc.daysAgo + ' day(s) ago and closed back above it. A watch list, not a buy.">🔄 back above ' + fmtP(rc.level) + "</span>"; }
+      if (rc) return '<span class="arrow-up" title="Closed below its red trigger ' + fmtP(rc.level) + " " + rc.daysAgo + ' day(s) ago and closed back above it. A watch list, not a buy.">🔄 back above ' + fmtP(rc.level) + "</span>"; }
     if (fl === "t2day" || fl === "t3day") { var tcn = tpChance(r, +fl[1]);
       if (tcn) return '<span class="arrow-up" title="TP' + tcn.n + " " + fmtP(tcn.t1) + " is " + tcn.dist.toFixed(1) + "% away; move-day volume " + tcn.volx.toFixed(1) +
         '× the 20-day average. Historical chance to touch it within 24 hours.">⚡ ' + Math.round(tcn.p * 100) + "% · TP" + tcn.n + " +" + tcn.dist.toFixed(1) + "%</span>"; }
@@ -1204,7 +1110,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       vol: function (r) { var t = state.tick[r.id]; return -((t && t.vol) || 0); },
       mcap: function (r) { var m = matchCap(r); return -((m && m.mc) || 0); },
       price: function (r) { return -(livePrice(r) || 0); },
-      green: function (r) { var d = r.up_trigger / livePrice(r) - 1; return d >= 0 ? d : 1e6 - d; },     // below the trigger, nearest first; already above last
+      green: function (r) { var d = r.up_trigger / livePrice(r) - 1; return d >= 0 ? d : 1e6 - d; },
       yellow: function (r) { return yellowDays(r); },
       az: function (r) { return r.symbol; }
     }[so];
@@ -1220,7 +1126,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function stopCell(r) {
     var sp = stopPct(r); if (sp === null) return "";
-    return '<span class="' + (sp <= MAX_STOP_PCT ? "stopok" : "stopbad") + '" title="Stop Loss ' + sp.toFixed(1) + "% below the entry; the bot buys only at " +
+    return '<span class="' + (sp <= MAX_STOP_PCT ? "stopok" : "stopbad") + '" title="Stop Loss ' + sp.toFixed(1) + "% below the entry; signals need " +
       MAX_STOP_PCT + '% or less">' + sp.toFixed(0) + "%</span>";
   }
   function renderList() {
@@ -1251,13 +1157,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var r0 = state.byS[symbol]; if (!r0) return;
     var r = view(r0), modeData = state.mode !== "1D" ? state.tfData[r0.id + "|" + state.mode] : null;
     var modeWait = state.mode !== "1D" && !r ? (modeData ? "Not enough " + state.mode + " history for this coin yet; showing the daily levels." : "Loading " + state.mode + " candles…") : "";
-    if (!r) r = r0;                      // strategy candles still loading (or too little history): show daily levels
+    if (!r) r = r0;
     if (r.modeTf) state.modeBar = r.barAt - TF_SEC[r.modeTf];
     var p = livePrice(r), cc = crossCheck(r), cap = matchCap(r), t = state.tick[r.id] || {}, ls = liveStatus(r);
     var now = r.status !== "ranging", mvDays = r.days_to_target_median, upT = r.modeTf ? (estTs(r, 50) && isFinite(r.mvSec) ? fmtTs(estTs(r, 50) + r.mvSec, estIntraday(r), true) + (estIntraday(r) ? " UTC" : "") : null)
       : r.bo_p50 && isFinite(mvDays) ? fmtDY(addDays(r.bo_p50, mvDays)) : null;
     var co = r.chart, n = co.v.length - (co.forming ? 1 : 0), avg20 = 0; for (var i = Math.max(0, n - 21); i < n - 1; i++) avg20 += co.v[i];
-    avg20 /= Math.max(1, Math.min(20, n - 1));   // n counts closed days only
+    avg20 /= Math.max(1, Math.min(20, n - 1));
     var tv = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(r.base) + "USDT";
     $("detail").innerHTML =
       '<div class="dhead"><div><div class="eyebrow">' + esc(r.phase_detail) + (r.provisional && state.intradayAt ? " · as of " + hhmm(state.intradayAt) + ", provisional until the 00:00 UTC close" : "") + "</div><h2>" + esc(r.symbol) + "</h2></div>" +
@@ -1268,9 +1174,9 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       '<span class="check">' + r.days_since_last_breakout + " days since last move · squeeze tighter than " + pct(100 - r.squeeze_pctile) + " of the past year</span></div>" +
       '<div class="alert" id="livealert"' + (ls ? "" : " hidden") + ">" + (ls ? ls.text : "") + "</div>" +
       '<div class="modebar" role="group" aria-label="Timeframe view"><span>View</span>' +
-        STRAT_ORDER.map(function (k) { return '<button type="button" class="mode" data-mode="' + k + '" aria-pressed="' + (state.mode === k) + '">' + (k === "1D" ? "1D (30d)" : k === "1D20" ? "1D (20d)" : k) + "</button>"; }).join("") + "</div>" +
-      (state.mode !== "1D" ? '<div class="alert' + (STRATS[state.mode].tone === "warn" ? " warn15" : "") + '"><b>' + (STRATS[state.mode].name || state.mode) + " view</b> (" + STRATS[state.mode].adj + " range): " +
-        STRATS[state.mode].test + ". The 1D (30d) view is the main one; the signals use it." + (modeWait ? " <i>" + modeWait + "</i>" : "") + "</div>" : "") +
+        VIEW_ORDER.map(function (k) { return '<button type="button" class="mode" data-mode="' + k + '" aria-pressed="' + (state.mode === k) + '">' + (k === "1D" ? "1D (30d)" : k === "1D20" ? "1D (20d)" : k) + "</button>"; }).join("") + "</div>" +
+      (state.mode !== "1D" ? '<div class="alert' + (VIEWS[state.mode].tone === "warn" ? " warn15" : "") + '"><b>' + (VIEWS[state.mode].name || state.mode) + " view</b> (" + VIEWS[state.mode].adj + " range): " +
+        VIEWS[state.mode].test + ". The 1D (30d) view is the main one; the signals use it." + (modeWait ? " <i>" + modeWait + "</i>" : "") + "</div>" : "") +
       '<div class="tfbar" role="group" aria-label="Chart timeframe"><span>Candles</span>' +
         TFS.map(function (k) { return '<button type="button" class="tf" data-tf="' + k + '" aria-pressed="' + (k === tfName(state.tf)) + '">' + k + "</button>"; }).join("") +
         '<small>' + tfNote() + '</small><button type="button" id="snap" title="Save the chart as a picture">📷 Snapshot</button></div>' +
@@ -1290,17 +1196,16 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       fact("Target if it moves down", fmtP(r.down_target), ((r.down_target / p - 1) * 100).toFixed(1) + "% from now") +
       fact("Volume (24h)", fmtUsd(t.vol), "last full day " + (avg20 ? (co.v[n - 1] / avg20).toFixed(2) + "× its 20-day average" : "–") +
         (cap && cap.mc && t.vol ? " · " + (t.vol / cap.mc * 100).toFixed(2) + "% of market cap" : "")) +
-      fact(r.modeTf ? "Range" : "History", r.modeTf ? STRATS[r.modeTf].span + " (" + STRATS[r.modeTf].bars + ")" : n + " days", r.modeTf ? "levels from " + tfName(r.modeTf) + " candles closed by " + new Date(r.barAt * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "targets reached within 60 days in " + pct(r.target_hit_rate_hist_pct) + " of past moves; the plan sells after 30 days, so expect fewer (" + r.target_stats_source + ")") +
+      fact(r.modeTf ? "Range" : "History", r.modeTf ? VIEWS[r.modeTf].span + " (" + VIEWS[r.modeTf].bars + ")" : n + " days", r.modeTf ? "levels from " + tfName(r.modeTf) + " candles closed by " + new Date(r.barAt * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "targets reached within 60 days in " + pct(r.target_hit_rate_hist_pct) + " of past moves; the plan sells after 30 days, so expect fewer (" + r.target_stats_source + ")") +
       "</div>" + '<p class="read">' + reading(r) + "</p>" +
       '<section class="news" id="newsbox" aria-labelledby="news-h">' + newsHtml(r) + "</section>" +
       planHtml(r);
     drawChart(r); lastChartDraw = Date.now();
     wirePlan(r);
-    wsWatch(r.id);                      // stream this coin from now on
-    if (!WS.open) liveSel();            // stream not up yet: one direct fetch so the price is fresh right away
+    wsWatch(r.id);
+    if (!WS.open) liveSel();
   }
 
-  /* live price for the open coin: fetched on open and every 15 s, updated in place */
   var liveBusy = false;
   function liveSel() {
     var r = state.byS[state.sel]; if (!r || liveBusy) return;
@@ -1312,10 +1217,9 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       updateSelLive(false);
     }).catch(function () {}).then(function () { liveBusy = false; });
   }
-  setInterval(function () { if (!WS.open) liveSel(); }, 15000);   // fallback only while the stream is down
+  setInterval(function () { if (!WS.open) liveSel(); }, 15000);
 
-  /* ---------- trade plan: spot Trigger entry + OCO exit ---------- */
-  var SIZING = { acct: 100, risk: 1 };   // 2026-10-24: 1% (full-year test: 2% roughly doubled the worst drawdown)
+  var SIZING = { acct: 100, risk: 1 };
   try { var sv = JSON.parse(localStorage.getItem("cbm-sizing") || "null"); if (sv && sv.acct > 0 && sv.risk > 0) SIZING = sv; } catch (e) {}
   function roundTo(x, dp, mode) {
     var f = Math.pow(10, dp);
@@ -1323,25 +1227,23 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function planFor(r) {
     var pp = isFinite(r.pp) ? r.pp : 6, qp = isFinite(r.qp) ? r.qp : 4, tick = Math.pow(10, -pp);
-    var sb = (todayTier(r) || {}).k === "signal" ? sigBox(r) : null;   // today's signal: the bot's own levels
-    var entry = sb ? Number(sb.close.toFixed(pp)) : roundTo(r.up_trigger, pp, "up") + tick;   // signal close / one tick above the 30-day high
+    var sb = (todayTier(r) || {}).k === "signal" ? sigBox(r) : null;
+    var entry = sb ? Number(sb.close.toFixed(pp)) : roundTo(r.up_trigger, pp, "up") + tick;
     entry = Number(entry.toFixed(pp));
     var tp = roundTo(sb ? sb.t3 : r.up_target, pp, "down");
-    var slTrig = roundTo(sb ? sb.stop : (r.up_trigger + r.down_trigger) / 2, pp, "down");   // mid-range stop, as backtested
-    var slLimit = roundTo(slTrig * 0.995, pp, "down");                      // 0.5% below the trigger so it fills in a fast drop
+    var slTrig = roundTo(sb ? sb.stop : (r.up_trigger + r.down_trigger) / 2, pp, "down");
+    var slLimit = roundTo(slTrig * 0.995, pp, "down");
     var riskUsd = SIZING.acct * SIZING.risk / 100, perUnit = entry - slLimit;
     var qty = perUnit > 0 ? roundTo(riskUsd / perUnit, qp, "down") : 0;
     var capped = false;
     if (qty * entry > SIZING.acct * POS_CAP) { qty = roundTo(SIZING.acct * POS_CAP / entry, qp, "down"); capped = true; }
-    var lr = Math.log(tp / entry);                                           // Targets 1-2: 1/3 and 2/3 of the way (log), as the bot
+    var lr = Math.log(tp / entry);
     var t1 = roundTo(entry * Math.exp(lr / 3), pp, "down"), t2 = roundTo(entry * Math.exp(2 * lr / 3), pp, "down");
     return { sig: !!sb, pp: pp, entry: entry, tp: tp, t1: t1, t2: t2, slTrig: slTrig, slLimit: slLimit, qty: qty, notional: qty * entry,
       riskUsd: qty * perUnit, rewardUsd: qty * (tp - entry), rr: (tp - entry) / (entry - slTrig), capped: capped,
       tooSmall: qty * entry < (r.minUsdt || 1), fee: qty * entry * 2 * COST_SIDE };
   }
-  // 2026-10-24: the bot's position cap and the backtests' cost (fee 0.1% + slippage 0.05% per side, 0.3% round trip)
   var POS_CAP = 0.20, COST_SIDE = 0.0015;
-  // P&L at each exit after the round-trip cost, in USDT and in R (1R = the loss at the stop)
   function ladder(P) {
     var lossUsd = P.qty * (P.entry - P.slLimit) + P.qty * P.entry * 2 * COST_SIDE;
     var rows = [["TP1", P.t1], ["TP2", P.t2], ["TP3", P.tp], ["Stop", P.slLimit]].map(function (x) {
@@ -1359,14 +1261,12 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       "\n\nTarget 1: " + f(P.t1) + " (+" + pc(P.t1) + ")\nTarget 2: " + f(P.t2) + " (+" + pc(P.t2) + ")\nTarget 3: " + f(P.tp) + " (+" + pc(P.tp) + ")" +
       "\n\nEst. move window: " + est;
   }
-  // 2026-11-08 (user): est. time and date of each target under the Copy signal button. Same table as the bot's buy post
-  // (hourly re-measure 2026-11-03, live rules, Mar-Oct 2026): per TP3-distance band [up to %, [[median, hit %, p25, p75] x3]], days
   var TP_TIMING = [[40, [[1.4, 67, 0.3, 3.7], [3.6, 46, 0.9, 8.6], [5.3, 36, 1.2, 14.8]]],
                    [70, [[2.4, 43, 1.1, 8.9], [5.6, 26, 2.0, 12.1], [9.1, 18, 2.4, 13.2]]],
                    [1e9, [[6.0, 43, 1.7, 9.8], [10.2, 24, 7.7, 15.4], [15.6, 13, 10.1, 18.8]]]];
   function durTxt(d) { if (d < 1) return Math.max(1, Math.round(d * 24)) + "h"; var n = Math.round(d); return n + (n === 1 ? " day" : " days"); }
   function tpEtaHtml(r, P) {
-    var live = livePrice(r), inProg = r.status.indexOf("up") >= 0 || live >= P.entry;   // a down-break has not bought yet
+    var live = livePrice(r), inProg = r.status.indexOf("up") >= 0 || live >= P.entry;
     var buy = inProg ? Math.max(live, P.entry) : P.entry, start = inProg ? Date.now() / 1000 : estTs(r, 50);
     var dist = (P.tp / buy - 1) * 100, row = TP_TIMING.filter(function (x) { return dist <= x[0]; })[0][1];
     var when = function (d) { return fmtTs(start + d * 86400, true); };
@@ -1397,18 +1297,18 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (!P.sig && (r.status.indexOf("up") >= 0 || live >= P.entry)) warn.push("Price is already above the entry. Placing a buy trigger now would fill at once, which means chasing an extended move; the plan assumes you wait for the next setup or accept a worse reward/risk.");
     if (r.bias === "down") warn.push("This coin leans down. Spot trading cannot short, so the only plan is the long one below, and an upward move is the less likely outcome here.");
     if (P.tooSmall) warn.push("At this account size and risk the order is below the exchange minimum of " + (r.minUsdt || 1) + " USDT.");
-    if (P.capped) warn.push("Size capped at 20% of your account (the bot's rule); the stop is wide for your risk setting, so actual risk is " + fmtUsd(P.riskUsd) + ".");
+    if (P.capped) warn.push("Size capped at 20% of your account; the stop is wide for your risk setting, so actual risk is " + fmtUsd(P.riskUsd) + ".");
     var bfx = btcFilter();
     var stopD = (Math.max(live || 0, P.entry) / P.slTrig - 1) * 100;
-    if (stopD > 15) warn.push("Wide stop: the price is " + stopD.toFixed(0) + "% above the Stop Loss (the rule is 15% at most); the bot does not signal these.");
+    if (stopD > 15) warn.push("Wide stop: the price is " + stopD.toFixed(0) + "% above the Stop Loss (the rule is 15% at most); these are not signals.");
     var p0 = openPrice(r), sb0 = sigBox(r), lvl0 = sb0 && sb0.hi;
     if (p0 && lvl0 && closedStatus(r) === "moving up now" && closedQ(r) === 0 && (todayTier(r) || {}).k !== "signal")
       warn.push("Skipped at today's open (00:00 UTC): the price was " + ((p0 / lvl0 - 1) * 100).toFixed(1) + "% from the trigger level and " +
-        ((p0 / sb0.stop - 1) * 100).toFixed(0) + "% above the stop (rules: at most 5% and 15%). The bot decides at the open, so a later move back into range is not a buy." +
+        ((p0 / sb0.stop - 1) * 100).toFixed(0) + "% above the stop. The signal is decided at the open, so a later move back into range is not a buy." +
         (Math.abs(livePrice(r) / p0 - 1) > 0.10 ? " Since then the price has moved " + ((livePrice(r) / p0 - 1) * 100).toFixed(0) + "%." : ""));
-    if (bfx && !bfx.ok) warn.push("Weak market (BTC below its 20-day average): the bot still buys this signal, but moves in a weak market carry more risk. Keep the 1% risk sizing.");
+    if (bfx && !bfx.ok) warn.push("Weak market (BTC below its 20-day average): the signal still counts, but moves in a weak market carry more risk. Keep the 1% risk sizing.");
     if (wideSpread(r)) warn.push("No real market: the best sell offer is " + spreadPct(r).toFixed(0) + "% above the best buy offer (the rule is " + MAX_SPREAD_PCT +
-      "% at most). An order here would fill far from the shown price; the bot skips these.");
+      "% at most). An order here would fill far from the shown price; these are skipped.");
     if (SIZING.risk > 1) warn.push("Risk above 1% per trade: a bigger risk per trade makes a losing streak much deeper.");
     var L = ladder(P);
     return '<section class="plan" aria-labelledby="plan-h">' +
@@ -1420,13 +1320,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         '<button type="button" class="cp" data-v="' + esc(signalTextFor(r, P)) + '">Copy signal</button>' + tpEtaHtml(r, P) + '</div>' +
       '<div class="steps">' +
       (P.sig ? '<div class="step"><div class="eyebrow">Step 1 · Entry · today’s signal · Spot → Market order</div>' +
-        line("Side", "Buy", "", true) + line("Signal price", f(P.entry), "the 00:00 UTC daily close above the 30-day high " + fmtP(sigBox(r).hi) + "; the bot buys at the 00:05 UTC open", true)
+        line("Side", "Buy", "", true) + line("Signal price", f(P.entry), "the 00:00 UTC daily close above the green trigger " + fmtP(sigBox(r).hi) + "; buy at the 00:05 UTC open", true)
       : '<div class="step"><div class="eyebrow">Step 1 · Entry · Spot → Trigger order</div>' +
-        line("Side", "Buy", "", true) + line("Trigger price", f(P.entry), "one tick above the 30-day high " + fmtP(r.up_trigger))) +
+        line("Side", "Buy", "", true) + line("Trigger price", f(P.entry), "one tick above the green trigger " + fmtP(r.up_trigger))) +
         line("Order type", "Market", "", true) + line("Quantity (" + esc(r.base) + ")", qtyTxt) + line("Total (USDT)", P.notional.toFixed(2)) + "</div>" +
       '<div class="step"><div class="eyebrow">Step 2 · Exit · after the buy fills: Spot → Sell → OCO</div>' +
-        line("TP limit", f(P.tp), "Target 3, the measured move · +" + ((P.tp / P.entry - 1) * 100).toFixed(1) + "% from Entry") +
-        line("SL trigger price", f(P.slTrig), "middle of the 30-day range" + (P.sig ? " before the signal" : "") + " · −" + ((1 - P.slTrig / P.entry) * 100).toFixed(1) + "% from Entry") +
+        line("TP limit", f(P.tp), "Target 3 · +" + ((P.tp / P.entry - 1) * 100).toFixed(1) + "% from Entry") +
+        line("SL trigger price", f(P.slTrig), "plan stop · −" + ((1 - P.slTrig / P.entry) * 100).toFixed(1) + "% from Entry") +
         line("SL price (Limit)", f(P.slLimit), "0.5% under the trigger so it fills in a fast drop") +
         line("Quantity (" + esc(r.base) + ")", qtyTxt) + line("Total (USDT)", (P.qty * P.tp).toFixed(2), "if the TP fills") + "</div>" +
       "</div>" +
@@ -1438,7 +1338,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         (x.pct >= 0 ? "+" : "") + x.pct.toFixed(1) + '%</td><td class="num">' + (x.pnl >= 0 ? "+" : "−") + fmtUsd(Math.abs(x.pnl)) + '</td><td class="num">' +
         (isFinite(x.r) ? (x.r >= 0 ? "+" : "") + x.r.toFixed(2) + "R" : "–") + "</td></tr>"; }).join("") + "</tbody></table>" +
       (isFinite(L.be) ? '<p class="read">Break-even: at least <b>' + L.be.toFixed(0) + "%</b> of trades like this must reach TP3 (the rest stopped out).</p>" : "") +
-      "<p class=\"read\">Exit rule: whichever OCO leg fills first cancels the other. Targets 1 and 2 are checkpoints for alerts, not sells. If neither OCO leg has filled " + (r.modeTf ? STRATS[r.modeTf].exit || STRATS[r.modeTf].span : "30 days") + " after entry, sell at market.</p>" +
+      "<p class=\"read\">Exit rule: whichever OCO leg fills first cancels the other. Targets 1 and 2 are checkpoints for alerts, not sells. If neither OCO leg has filled " + (r.modeTf ? VIEWS[r.modeTf].exit || VIEWS[r.modeTf].span : "30 days") + " after entry, sell at market.</p>" +
       (warn.length ? '<div class="alert">' + warn.join("<br>") + "</div>" : "") +
       '<p class="read">Signals are analysis, not financial advice. Trading carries risk; only risk what you can afford to lose.</p>' +
       "</section>";
@@ -1461,7 +1361,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       b.addEventListener("click", function () {
         var v = b.dataset.v;
         var label = b.textContent, ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = label; }, 1400); };
-        var show = function () { b.textContent = v; };   // clipboard refused: show the value so it can be selected by hand
+        var show = function () { b.textContent = v; };
         try { navigator.clipboard.writeText(v).then(ok, show); } catch (e) { show(); }
       });
     });
@@ -1469,16 +1369,15 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function reading(r) {
     var base = r.base;
     if (r.modeTf) {
-      var sp = STRATS[r.modeTf].adj, tf = tfName(r.modeTf);
+      var sp = VIEWS[r.modeTf].adj, tf = tfName(r.modeTf);
       return r.status !== "ranging"
         ? base + " closed a " + tf + " candle beyond its " + sp + " range (" + r.status.replace("moving ", "") + "). Watch whether the next " + tf + " closes hold beyond " + fmtP(r.status.indexOf("up") >= 0 ? r.up_trigger : r.down_trigger) + "."
         : base + " is inside its " + sp + " range on " + tf + " candles. A " + tf + " close above " + fmtP(r.up_trigger) + " is a move up; below " + fmtP(r.down_trigger) + " a move down." + (estTs(r, 25) ? " After " + r.sinceText + " without a " + tf + " move, the next one is most likely between " + estText(r, 25) + " and " + estText(r, 50 + 25) + (estIntraday(r) ? " UTC" : "") + "." : "") + " The daily trend is " + r.phase + ".";
     }
-    if (r.status !== "ranging") return base + " closed beyond its 30-day range in the last two days (" + r.status.replace("moving ", "") + "). Watch whether the next daily closes hold beyond " + fmtP(r.status.indexOf("up") >= 0 ? r.up_trigger : r.down_trigger) + "; a close back inside the range would make it a false move.";
+    if (r.status !== "ranging") return base + " closed beyond its range in the last two days (" + r.status.replace("moving ", "") + "). Watch whether the next daily closes hold beyond " + fmtP(r.status.indexOf("up") >= 0 ? r.up_trigger : r.down_trigger) + "; a close back inside the range would make it a false move.";
     var side = r.bias === "up" ? "a daily close above " + fmtP(r.up_trigger) : "a daily close below " + fmtP(r.down_trigger);
-    return base + " is in a " + r.phase + " phase and has gone " + r.days_since_last_breakout + " days without a move. Coins as far from their trigger as this one most often left the range between " + fmtDY(r.bo_p20) + " and " + fmtDY(r.bo_p80) + " (6 in 10 did). The lean is " + r.bias + ", so the signal to watch for is " + side + ". Either trigger can fire; set alerts on both. Window based on " + (r.window_source === "trigger distance" ? "how far the price sits from its nearer trigger, measured in its own daily swings, across all coins' history." : r.window_source === "coin" ? "this coin's own history." : "all coins' history, because this coin has too little.");
+    return base + " is in a " + r.phase + " phase and has gone " + r.days_since_last_breakout + " days without a move. Coins as far from their trigger as this one most often left the range between " + fmtDY(r.bo_p20) + " and " + fmtDY(r.bo_p80) + " (6 in 10 did). The lean is " + r.bias + ", so the signal to watch for is " + side + ". Either trigger can fire; set alerts on both. Window based on " + (r.window_source === "trigger distance" ? "coins in a similar position, across all coins' history." : r.window_source === "coin" ? "this coin's own history." : "all coins' history, because this coin has too little.");
   }
-  /* ---------- chart timeframes: analysis is daily; other timeframes are for viewing ---------- */
   var TFS = ["15m", "1h", "4h", "1D", "1W"];
   var TF_GRAN = { "15m": "15min", "1h": "1h", "4h": "4h", "1W": "1Wutc", "1D20": "1Dutc" };
   var TF_SEC = { "15m": 900, "1h": 3600, "4h": 14400, "1D": 86400, "1W": 604800, "1D20": 86400 };
@@ -1507,37 +1406,30 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     }).catch(function () {}).then(function () { if (state.tfLoading === key) state.tfLoading = null; });
   }
 
-  /* ---------- the same levels on any timeframe, range length per timeframe ---------- */
-  var STRATS = {
+  var VIEWS = {
     "15m": { box: 192, span: "48 hours", adj: "48-hour", bars: "192 × 15m", test: "short-term levels; small moves, so fees weigh more", tone: "warn" },
     "1h": { box: 120, span: "5 days", adj: "5-day", bars: "120 × 1h", test: "medium-term levels", tone: "ok" },
     "4h": { box: 42, span: "7 days", adj: "7-day", bars: "42 × 4h", test: "medium-term levels", tone: "ok" },
     "1W": { box: 26, span: "26 weeks", adj: "26-week", bars: "26 × 1W", test: "long-term levels", tone: "ok" },
-    /* 1D with a 20-day range: earlier entries, tighter stops. Time exit stays 30 days. */
     "1D20": { box: 20, span: "20 days", adj: "20-day", bars: "20 × 1D", cdl: "1D", name: "1D (20d)", exit: "30 days",
       test: "a shorter daily range: earlier entries and tighter stops", tone: "ok" }
   };
-  function tfName(k) { return (STRATS[k] && STRATS[k].cdl) || k; }        // candle label: the 20-day strategy uses 1D candles
-  var STRAT_ORDER = ["15m", "1h", "4h", "1D", "1D20", "1W"];
+  function tfName(k) { return (VIEWS[k] && VIEWS[k].cdl) || k; }
+  var VIEW_ORDER = ["15m", "1h", "4h", "1D", "1D20", "1W"];
   state.mode = "1D";
-  try { var savedMode = localStorage.getItem("cbm-mode"); if (STRAT_ORDER.indexOf(savedMode) >= 0) state.mode = savedMode; } catch (e) {}
-  if (state.mode === "1D20") state.tf = "1D20";            // its chart is the daily chart with 20-day levels
+  try { var savedMode = localStorage.getItem("cbm-mode"); if (VIEW_ORDER.indexOf(savedMode) >= 0) state.mode = savedMode; } catch (e) {}
+  if (state.mode === "1D20") state.tf = "1D20";
   function lastClosedTf(d, tf) {
     if (!d || !d.t.length) return -1;
     var k = d.t.length - 1;
-    if (d.t[k] + TF_SEC[tf] > Date.now() / 1000) k--;     // drop the still-forming candle
+    if (d.t[k] + TF_SEC[tf] > Date.now() / 1000) k--;
     return k;
   }
-  /* Estimated move period on a timeframe: the daily method (time since the last move vs past quiet
-     stretches longer than that) with the quiet stretches pooled from 40 high-volume coins on the same timeframe.
-     Checked 2026-10-10 (run_breakout_window_tf_test.py, Mar-Oct 2026): the next move landed inside the main
-     window 42% / 50% / 51% of the time on 15m / 1h / 4h (ideal 50%) and inside the wide window 72% / 77% / 80%
-     (ideal 80%). A single coin's own 1000 candles hold too few stretches (55-71% inside the wide window). */
   function tfNote() {
-    var sm = state.mode === "1D" ? "the daily 1D (30d)" : "the " + ((STRATS[state.mode] || {}).name || state.mode);
+    var sm = state.mode === "1D" ? "the daily 1D (30d)" : "the " + ((VIEWS[state.mode] || {}).name || state.mode);
     return state.tf === state.mode ? "Levels and estimate from " + sm + " view." : "Levels and estimate below come from " + sm + " view.";
   }
-  var TF_MIN_STRETCH = 3;              // the engine's MIN_STRETCH (that script has its own scope)
+  var TF_MIN_STRETCH = 3;
   function qtl(sorted, p) { var i = (sorted.length - 1) * p / 100, lo = Math.floor(i), hi = Math.min(lo + 1, sorted.length - 1); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); }
   var POOL_COINS = 40, POOL_MAX_AGE = 60 * 60 * 1000;
   state.tfPools = {};
@@ -1550,7 +1442,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     }
     return ev;
   }
-  function tfStretches(d, N, upto) {      // quiet stretches and candles-to-target after fresh moves
+  function tfStretches(d, N, upto) {
     var ev = tfEvents(d, N, upto), gaps = [], mv = [], j, k;
     for (j = 1; j < ev.length; j++) { var g = ev[j][0] - ev[j - 1][0] - 1; if (g >= TF_MIN_STRETCH) gaps.push(g); }
     for (j = 0; j < ev.length; j++) {
@@ -1566,7 +1458,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (!state.rows.length || (P && (P.loading || Date.now() - P.at < POOL_MAX_AGE))) return;
     state.tfPools[tf] = { loading: true, gaps: P ? P.gaps : [], mv: P ? P.mv : [], at: P ? P.at : 0, n: P ? P.n : 0 };
     var coins = state.rows.slice().sort(function (x, y) { return ((state.tick[y.id] || {}).vol || 0) - ((state.tick[x.id] || {}).vol || 0); }).slice(0, POOL_COINS);
-    var gaps = [], mv = [], ok = 0, N = STRATS[tf].box;
+    var gaps = [], mv = [], ok = 0, N = VIEWS[tf].box;
     pool(coins, 4, function (r) {
       return getJSON(API + "/market/candles?symbol=" + encodeURIComponent(r.id) + "&granularity=" + TF_GRAN[tf] + "&limit=1000", 2).then(function (j) {
         var k = parseRaw(j.data).sort(function (a, b) { return a[0] - b[0]; });
@@ -1575,7 +1467,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         var st = tfStretches(d, N, t); gaps = gaps.concat(st.gaps); mv = mv.concat(st.mv); ok++;
       });
     }).then(function () {
-      state.tfPools[tf] = { loading: false, gaps: gaps.sort(function (a, b) { return a - b; }), mv: mv, at: ok ? Date.now() : 0, n: ok };      // nothing loaded: try again on the next view
+      state.tfPools[tf] = { loading: false, gaps: gaps.sort(function (a, b) { return a - b; }), mv: mv, at: ok ? Date.now() : 0, n: ok };
       state.viewCache = {};
       var sel = state.byS[state.sel];
       if (sel && state.mode === tf && !document.querySelector(".plan input:focus")) select(sel.symbol, true);
@@ -1584,22 +1476,22 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   state.viewCache = {};
   function view(r) {
     if (!r || state.mode === "1D") return r;
-    var tf = state.mode, S = STRATS[tf], d = state.tfData[r.id + "|" + tf], sec = TF_SEC[tf];
+    var tf = state.mode, S = VIEWS[tf], d = state.tfData[r.id + "|" + tf], sec = TF_SEC[tf];
     if (!d) { loadTf(r, false, tf); return null; }
     var t = lastClosedTf(d, tf), N = S.box;
-    if (t < N + 2) return null;                            // not enough history on this timeframe
+    if (t < N + 2) return null;
     buildPool(tf);
     var P = state.tfPools[tf] || { gaps: [], mv: [], n: 0, at: 0 }, ck = r.id + "|" + tf + "|" + d.at + "|" + t + "|" + (P.at || 0);
     if (state.viewCache[ck]) return state.viewCache[ck];
     var hi = -Infinity, lo = Infinity, i;
     for (i = t - N + 1; i <= t; i++) { if (d.h[i] > hi) hi = d.h[i]; if (d.l[i] < lo) lo = d.l[i]; }
     var ev = tfEvents(d, N, t), last = ev.length ? ev[ev.length - 1] : null;
-    var status = last && t - last[0] <= 1 ? (last[1] > 0 ? "moving up now" : "moving down now") : "ranging";   // within the last 2 closed candles
+    var status = last && t - last[0] <= 1 ? (last[1] > 0 ? "moving up now" : "moving down now") : "ranging";
     var q = last ? t - last[0] : t - N, barAt = d.t[t] + sec, win = null, src = P.n ? "pool" : "loading";
     if (P.n) {
       var longer = P.gaps.filter(function (g) { return g > q; });
       if (longer.length >= 5) {
-        var rem = longer.map(function (g) { return g - q; });   // already sorted
+        var rem = longer.map(function (g) { return g - q; });
         win = {}; [10, 20, 25, 50, 75, 80, 90].forEach(function (pc) { win[pc] = barAt + Math.round(qtl(rem, pc)) * sec; });
       } else src = "insufficient";
     }
@@ -1614,7 +1506,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function setMode(mode) {
     state.mode = mode;
     try { localStorage.setItem("cbm-mode", mode); } catch (e) {}
-    state.tf = mode;                                       // the chart follows the strategy's timeframe
+    state.tf = mode;
     try { localStorage.setItem("cbm-tf", state.tf); } catch (e) {}
     var r = state.byS[state.sel];
     if (r) { if (mode !== "1D") loadTf(r, false, mode); select(r.symbol); }
@@ -1632,7 +1524,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       (d ? '<span><i style="background:var(--window);opacity:.35"></i>Est. move window</span><span><i style="border-top:2px solid var(--up);height:0;border-radius:0"></i>Green projected move (target if the price moves up)</span>' +
         '<span><i style="border-top:2px solid var(--down);height:0;border-radius:0"></i>Red projected move (target if the price moves down)</span>' +
         '<span><i style="border-top:2px dashed var(--ink-2);height:0;border-radius:0"></i>Dotted, faded = the less likely direction</span>' +
-        '<span><i style="border-top:1px dotted var(--up);height:0;border-radius:0"></i>30-day range each day had to beat</span><span><b style="color:var(--up)">▲</b> close above the 30-day high (move up) · <b style="color:var(--down)">▼</b> close below the 30-day low (move down) · hollow = today, not closed yet</span>' : "") +
+        '<span><i style="border-top:1px dotted var(--up);height:0;border-radius:0"></i>range level each day had to beat</span><span><b style="color:var(--up)">▲</b> close above the range (move up) · <b style="color:var(--down)">▼</b> close below the range (move down) · hollow = today, not closed yet</span>' : "") +
       '<span><i style="background:var(--ink-3);opacity:.45"></i>Volume per candle, USD (lower pane)</span>';
   }
   function setTf(tf) {
@@ -1652,16 +1544,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     return ((r.up_trigger / p - 1) * 100).toFixed(2) + "% under the green trigger · " + ((1 - r.down_trigger / p) * 100).toFixed(2) + "% above the red";
   }
 
-  /* ---------- NVDA context (2026-12-09): Bitget's NVDA perpetual (NVDAUSDT) trades 24/7 and tracked the real share price to
-     within 0.4% in a manual check. Shown beside the BTC banner for CONTEXT ONLY: it never changes a buy signal.
-     Off US hours it is perp traders' price, not the stock's, so treat weekend moves as indicative. ---------- */
   state.nvda = null;
   function loadNvda() {
     var url = "https://api.bitget.com/api/v2/mix/market/candles?symbol=NVDAUSDT&productType=USDT-FUTURES&granularity=1Dutc&limit=30";
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (d) {
       if (!d || d.code !== "00000" || !d.data) throw new Error("bad reply");
       var rows = d.data.map(function (x) { return { t: +x[0], c: +x[4] }; }).filter(function (x) { return x.c > 0; }).sort(function (a, b) { return a.t - b.t; });
-      if (rows.length && rows[rows.length - 1].t + DAYMS > Date.now()) rows.pop();          // drop today's still-forming candle
+      if (rows.length && rows[rows.length - 1].t + DAYMS > Date.now()) rows.pop();
       if (rows.length < 20) throw new Error("too few candles");
       var last = rows.slice(-20), avg = 0; last.forEach(function (x) { avg += x.c; }); avg /= 20;
       var close = rows[rows.length - 1].c;
@@ -1671,7 +1560,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   setInterval(loadNvda, 30 * 60 * 1000);
 
-  /* ---------- news: built every 30 min by the repo's scheduled job (news.json, same site) ---------- */
   state.news = null;
   function loadNews() {
     return fetch("news.json?t=" + Math.floor(Date.now() / 300000)).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
@@ -1720,7 +1608,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     function txt(s, at) { var a = { "font-family": css("--f-mono"), "font-size": 11, fill: css("--ink-3") }; for (var k in at) a[k] = at[k]; var e = el("text", a); e.textContent = s; return e; }
     if (daily) {
       var co = r.chart, N = co.c.length, from = Math.max(0, N - 180);
-      if (co.forming) { co.c[N - 1] = live; if (live > co.h[N - 1]) co.h[N - 1] = live; if (live < co.l[N - 1]) co.l[N - 1] = live; }   // today's candle follows the stream
+      if (co.forming) { co.c[N - 1] = live; if (live > co.h[N - 1]) co.h[N - 1] = live; if (live < co.l[N - 1]) co.l[N - 1] = live; }
       forming = !!co.forming;
       c = { t: [], o: [], h: [], l: [], c: [], m50: [], m200: [], v: [] };
       for (i = from; i < N; i++) { c.t.push(co.ts[i] / 1000); c.o.push(co.o[i]); c.h.push(co.h[i]); c.l.push(co.l[i]); c.c.push(co.c[i]); c.m50.push(co.sma50[i]); c.m200.push(co.sma200[i]); c.v.push(co.v[i]); }
@@ -1738,7 +1626,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var p50 = toTs(r.bo_p50), mv = isFinite(r.days_to_target_median) ? r.days_to_target_median : 14;
     var t1 = daily ? Math.max(tLast + 30 * DAY, toTs(r.bo_p90) || 0, p50 ? p50 + mv * DAY : 0) + 6 * DAY
                    : tLast + barSec * Math.max(6, Math.round(n * 0.08));
-    if (!daily && !now && estTs(r, 90) && estTs(r, 10) > tLast && estTs(r, 90) - tLast < (tLast - t0) * 1.2) t1 = Math.max(t1, estTs(r, 90) + barSec * 4);   // window fits beside the candles
+    if (!daily && !now && estTs(r, 90) && estTs(r, 10) > tLast && estTs(r, 90) - tLast < (tLast - t0) * 1.2) t1 = Math.max(t1, estTs(r, 90) + barSec * 4);
     var x = function (t) { return m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r); };
     var vals = []; for (i = 0; i < n; i++) { vals.push(c.h[i]); if (c.l[i] > 0) vals.push(c.l[i]); }
     vals.push(live, r.up_trigger, r.down_trigger);
@@ -1752,7 +1640,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       el("line", { x1: m.l, x2: W - m.r, y1: y(pv), y2: y(pv), stroke: css("--line-2"), "stroke-width": 1 });
       txt(fmtP(Number(pv.toPrecision(3))), { x: W - m.r + 6, y: y(pv) + 4 });
     }
-    // time ticks scaled to the span: months, days or hours (UTC)
     var span = t1 - t0, d0 = new Date(t0 * 1000), d, xx;
     if (span > 120 * DAY) {
       for (d = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1)); d.getTime() / 1000 < t1; d.setUTCMonth(d.getUTCMonth() + 1)) {
@@ -1766,7 +1653,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         txt(stepS >= DAY ? d.getUTCDate() + " " + MON[d.getUTCMonth()] : String(d.getUTCHours()).padStart(2, "0") + ":00", { x: xx + 3, y: H - 8 });
       }
     }
-    // daily chart: the range each day's close had to beat (high/low of the 30 days before it) and the move closes
     var rng = [], epStart = null;
     if (daily) {
       for (i = Math.max(from, 30); i < N; i++) {
@@ -1774,14 +1660,14 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         for (var j = i - 30; j < i; j++) { if (co.h[j] > rh) rh = co.h[j]; if (co.l[j] < rl) rl = co.l[j]; }
         rng.push({ t: co.ts[i] / 1000, hi: rh, lo: rl, ev: co.c[i] > rh ? 1 : co.c[i] < rl ? -1 : 0, h: co.h[i], l: co.l[i], live: !!co.forming && i === N - 1 });
       }
-      for (i = rng.length - 1; i >= 0 && !rng[i].ev; i--);          // latest move close…
-      if (i >= 0) { epStart = rng[i].t; var dir = rng[i].ev;           // …and back to the first one of that move (gaps up to 3 days)
+      for (i = rng.length - 1; i >= 0 && !rng[i].ev; i--);
+      if (i >= 0) { epStart = rng[i].t; var dir = rng[i].ev;
         for (var gap = 0, k2 = i - 1; k2 >= 0 && gap <= 3; k2--) { if (rng[k2].ev === dir) { epStart = rng[k2].t; gap = 0; } else gap++; } }
     }
-    if (now) {   // moving out: mark the move candles instead of a window, so the highlight never just disappears
+    if (now) {
       var bSec = r.modeTf ? TF_SEC[r.modeTf] : DAY;
       var tB = r.modeTf ? r.barAt - bSec * (r.barsSince + 1) : daily && epStart ? epStart
-                        : (daily ? tLast - (forming && !r.provisional ? DAY : 0)                       // as-of candle: today's if provisional
+                        : (daily ? tLast - (forming && !r.provisional ? DAY : 0)
                                  : Math.floor(Date.now() / 1000 / DAY) * DAY - (r.provisional ? 0 : DAY)) - r.days_since_last_breakout * DAY;
       var tE = Math.max(tB + bSec, tLast + barSec);
       if (tE > t0 && tB < t1) {
@@ -1824,7 +1710,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       });
       el("path", { d: ph, fill: "none", stroke: upC, "stroke-width": 1, "stroke-opacity": 0.5, "stroke-dasharray": "2 2" });
       el("path", { d: pl, fill: "none", stroke: dnC, "stroke-width": 1, "stroke-opacity": 0.5, "stroke-dasharray": "2 2" });
-      rng.forEach(function (d) {       // ▲ above a close over the 30-day high, ▼ below a close under the 30-day low (hollow = today, not closed yet)
+      rng.forEach(function (d) {
         if (!d.ev) return;
         var cx0 = x(d.t), yy = d.ev > 0 ? y(d.h) - 4 : y(d.l) + 4, s5 = 4.5, col2 = d.ev > 0 ? upC : dnC;
         el("path", { d: d.ev > 0 ? "M" + (cx0 - s5) + " " + yy + "L" + (cx0 + s5) + " " + yy + "L" + cx0 + " " + (yy - 1.6 * s5) + "Z"
@@ -1852,7 +1738,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         txt("target " + fmtP(Number(to.toPrecision(4))), { x: xe - 9, y: ty, fill: css("--ink"), "text-anchor": "end" });
       });
     }
-    var xl = forming ? x(tLast) : x(tLast + barSec);     // live dot sits on the forming candle
+    var xl = forming ? x(tLast) : x(tLast + barSec);
     el("line", { x1: x(tLast), x2: xl, y1: y(c.c[n - 1]), y2: y(live), stroke: css("--ink-3"), "stroke-dasharray": "2 2" });
     el("circle", { cx: xl, cy: y(live), r: 5, fill: css("--live"), stroke: css("--panel"), "stroke-width": 2 });
     txt("live " + fmtP(live), { x: Math.min(xl + 8, W - m.r - 80), y: y(live) + 4, fill: css("--ink") });
@@ -1862,7 +1748,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     hit.addEventListener("pointermove", function (ev) {
       var pt = svg.getBoundingClientRect(), sx = (ev.clientX - pt.left) * (W / pt.width);
       var ti = t0 + (sx - m.l) / (W - m.l - m.r) * (t1 - t0);
-      if (ti > tLast + barSec / 2) {                 // beyond the last candle: the date, and what the chart projects for it
+      if (ti > tLast + barSec / 2) {
         var fd = new Date(ti * 1000), fiso = fd.toISOString(), ahead = (ti - Date.now() / 1000) / DAY;
         var lines = ["<b>" + (barSec >= DAY ? fmtDY(fiso.slice(0, 10)) : fmtD(fiso.slice(0, 10)) + " " + fiso.slice(11, 16) + " UTC") + "</b> · " +
                      (fiso.slice(0, 10) === new Date().toISOString().slice(0, 10) && barSec >= DAY ? "today (candle still forming)" :
@@ -1894,8 +1780,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); tip.hidden = true; });
   }
 
-  /* 2026-12-02: chart snapshot. The SVG already holds resolved colours, so it is drawn onto a canvas with a header
-     line (coin, timeframe, price, time) and saved as a PNG; phones get the share sheet when it can take files. */
   function snapChart() {
     var svg = $("chart"), r = cur(), btn = $("snap"); if (!svg || !r) return;
     var vb = svg.viewBox.baseVal, W = vb.width, H = vb.height, head = 34, k = 2;
@@ -1939,8 +1823,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     try { navigator.clipboard.writeText(text).then(function () { done("Copied " + (lines.length - 1) + " rows"); }, fallback); } catch (e) { fallback(); }
   }
 
-  /* ---------- wiring ---------- */
-  /* 2026-12-02: filter settings are remembered on this device, and two presets set them in one tap. */
   var FILTER_IDS = ["fphase", "fproj", "fstop", "fstatus", "flist", "sort"];
   function saveFilters() { var o = {}; FILTER_IDS.forEach(function (id) { o[id] = $(id).value; }); try { localStorage.setItem("cbm-filters", JSON.stringify(o)); } catch (e) {} }
   function setFilters(o, note) {
@@ -1950,13 +1832,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   try { var savedF = JSON.parse(localStorage.getItem("cbm-filters") || "null"); if (savedF) FILTER_IDS.forEach(function (id) { var el = $(id);
     if (savedF[id] !== undefined && [].some.call(el.options, function (op) { return op.value === savedF[id]; })) el.value = savedF[id]; }); } catch (e) {}
-  $("pbuy").addEventListener("click", function () { setFilters({ flist: "today" }, "Today's buys: the bot's own rules, fixed at 05:00 PKT."); });
+  $("pbuy").addEventListener("click", function () { setFilters({ flist: "today" }, "Today's buy signals, fixed at the 00:00 UTC daily close."); });
   $("pnext").addEventListener("click", function () { setFilters({ fproj: "up", fstop: "ok", sort: "green" },
     "Lean up + stop ≤ 15%, nearest to the green trigger first. Buy only after a daily close above the trigger."); });
   $("preset").addEventListener("click", function () { setFilters({}, ""); });
   ["q", "fphase", "flist", "fstatus", "fproj", "fstop", "sort"].forEach(function (id) { $(id).addEventListener("input", function () {
     if (id !== "q") { saveFilters(); $("presetnote").textContent = ""; } renderList(); }); });
-  $("counts").addEventListener("click", function (e) {      // "N today's candidates" -> filter the list to them
+  $("counts").addEventListener("click", function (e) {
     var a = e.target.closest("#todaylink, #watchlink, #t1link, #t2link, #t3link, #rclink, #ylink, #nwlink, #twlink"); if (!a) return;
     e.preventDefault();
     $("flist").value = { watchlink: "watch", rclink: "reclaim", t1link: "t1day", t2link: "t2day", t3link: "t3day", ylink: "yellow", nwlink: "nextweek", twlink: "thisweek" }[a.id] || "today"; $("fstatus").value = "";
@@ -1964,7 +1846,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   });
   function pick(tr) {
     select(tr.dataset.s);
-    if (window.matchMedia("(max-width: 960px)").matches) {   // stacked layout: bring the chart into view
+    if (window.matchMedia("(max-width: 960px)").matches) {
       var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       $("detail").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     }
@@ -1977,7 +1859,6 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   });
   $("tbody").addEventListener("keydown", function (e) { var tr = e.target.closest("tr.row"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(tr); } });
   $("copy").addEventListener("click", copyCsv);
-  // 2026-12-02: market tabs. Crypto is live; forex and stocks are placeholders until their data is added.
   document.querySelector(".mtabs").addEventListener("click", function (e) {
     var b = e.target.closest(".mtab"); if (!b) return;
     document.querySelectorAll(".mtab").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
@@ -1990,18 +1871,15 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   new ResizeObserver(function (es) { var w = Math.round(es[0].contentRect.width); if (w !== lastW) { lastW = w; if (state.byS[state.sel]) drawChart(cur()); } }).observe($("detail"));
   var mq = window.matchMedia("(prefers-color-scheme: dark)");
   if (mq.addEventListener) mq.addEventListener("change", function () { if (state.byS[state.sel]) drawChart(cur()); });
-  // Manual escape hatch if anything ever looks stuck: a real reload. The coin stays in the address (#BTCUSDT),
-  // calculator settings are in localStorage, and candles come back from IndexedDB, so it takes seconds.
   $("refresh").addEventListener("click", function () {
     $("refresh").disabled = true; $("refresh").textContent = "Refreshing…";
     try { if (WS.sock) WS.sock.close(); } catch (e) {}
     location.reload();
   });
-  // Always on: status line every second, all prices every 10 s, full re-analysis after each daily close.
   setInterval(statusTick, 1000);
   setInterval(function () { if (!state.busy && state.rows.length && Date.now() - (state.intradayAt || 0) >= INTRADAY_MS) runIntraday(); }, 60 * 1000);
   setInterval(priceRefresh, LIST_REFRESH_MS);
-  document.addEventListener("visibilitychange", function () {   // phones pause background tabs; catch up the moment it is visible
+  document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
       priceRefresh();
       if (state.rows.length && Date.now() - (state.intradayAt || 0) >= INTRADAY_MS) runIntraday();
@@ -2015,12 +1893,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
 })();
 </script>
 <script>
-// 2026-10-26 (user's request): every UTC time on the page also shows Pakistan time, e.g. "00:00 UTC / 05:00 PKT".
 (function () {
   var RE = /(\d{1,2}):(\d{2})(\s*[–-]\s*(?:\d{1,2} [A-Z][a-z]{2} )?(\d{1,2}):(\d{2}))? UTC\b(?! \/ \d)/g;
-  function pk(h, m) { return String((+h + 5) % 24).padStart(2, "0") + ":" + m; }
+  var OFF = -new Date().getTimezoneOffset();
+  if (!OFF) return;
+  function pk(h, m) { var t = ((+h * 60 + +m + OFF) % 1440 + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
   function fix(t) {
-    return t.replace(RE, function (all, h1, m1, rng, h2, m2) { return all + " / " + pk(h1, m1) + (rng ? "–" + pk(h2, m2) : "") + " PKT"; });
+    return t.replace(RE, function (all, h1, m1, rng, h2, m2) { return all + " / " + pk(h1, m1) + (rng ? "–" + pk(h2, m2) : "") + " your time"; });
   }
   function walk() {
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {

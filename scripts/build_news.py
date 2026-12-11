@@ -165,6 +165,13 @@ def ann_coins(title, bases):
     return sorted(found)
 
 
+def neutral(title):
+    """The public page names no exchange: 'Bitget Will Delist X' -> 'Exchange will delist X'."""
+    t = re.sub(r"^\s*Bitget\s+(\w)", lambda m: "Exchange " + m.group(1).lower(), title)
+    t = re.sub(r"\bon Bitget\b", "on the exchange", t, flags=re.I)
+    return re.sub(r"\bBitget\b", "the exchange", t, flags=re.I)
+
+
 def bitget_notices(bases):
     out, bad = [], 0
     for ann_type, kind in ANN_TYPES.items():
@@ -185,8 +192,9 @@ def bitget_notices(bases):
                 ts = int(a.get("cTime") or 0) // 1000
             except ValueError:
                 continue
-            out.append({"ts": ts, "title": title, "desc": "Official Bitget announcement (" + kind + "): " + title + ".",
-                        "link": a.get("annUrl") or "https://www.bitget.com/support", "src": "Bitget Notice",
+            title = neutral(title)
+            out.append({"ts": ts, "title": title, "desc": "Official exchange announcement (" + kind + "): " + title + ".",
+                        "link": a.get("annUrl") or "https://www.bitget.com/support", "src": "Exchange notice",
                         "coins": coins, "tone": -1 if kind == "delisting" else 0, "pre": True})
     return out, bad
 
@@ -231,7 +239,7 @@ def main():
     try:
         notices, bad = bitget_notices(set(bases))
         items += notices
-        ok.append(f"Bitget Notice {len(notices)}" + (f" ({bad} of {len(ANN_TYPES)} lists failed)" if bad else ""))
+        ok.append(f"Exchange notice {len(notices)}" + (f" ({bad} of {len(ANN_TYPES)} lists failed)" if bad else ""))
     except Exception as e:                  # never let the notice feed break the RSS news
         print(f"bitget notices skipped: {type(e).__name__}: {e}")
     cutoff = time.time() - KEEP_DAYS * 86400
