@@ -1581,7 +1581,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var list = function (items) {
       return '<ul class="newslist">' + items.map(function (i) {
         var tone = i.tone > 0 ? '<i class="tone pos" title="positive keywords"></i>' : i.tone < 0 ? '<i class="tone neg" title="negative keywords"></i>' : '<i class="tone" title="neutral"></i>';
-        return "<li>" + tone + '<a href="' + esc(i.link) + '" target="_blank" rel="noopener">' + esc(i.title) + "</a><small>" + esc(i.src) + " · " + ago(i.ts) + "</small></li>";
+        return "<li>" + tone + (i.link ? '<a href="' + esc(i.link) + '" target="_blank" rel="noopener">' + esc(i.title) + "</a>" : "<span>" + esc(i.title) + "</span>") + "<small>" + esc(i.src) + " · " + ago(i.ts) + "</small></li>";
       }).join("") + "</ul>";
     };
     var foot = '<p class="newsfoot">Collected ' + esc(state.news.generated || "") + " from " + (state.news.sources || []).length +

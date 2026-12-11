@@ -194,7 +194,7 @@ def bitget_notices(bases):
                 continue
             title = neutral(title)
             out.append({"ts": ts, "title": title, "desc": "Official exchange announcement (" + kind + "): " + title + ".",
-                        "link": a.get("annUrl") or "https://www.bitget.com/support", "src": "Exchange notice",
+                        "link": "", "src": "Exchange notice",
                         "coins": coins, "tone": -1 if kind == "delisting" else 0, "pre": True})
     return out, bad
 
