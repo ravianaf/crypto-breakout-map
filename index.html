@@ -250,7 +250,7 @@ td.r, th.r { text-align: right; }
     <dl class="defs">
       <dt>Phase</dt><dd>Bull: price &gt; 50-day avg &gt; 200-day avg, rising. Bear: the mirror image. Sideways: anything else.</dd>
       <dt>Green / red trigger</dt><dd>The upper / lower key level. A daily close beyond it is a move up / move down.</dd>
-      <dt>Arrows</dt><dd>▲ now / ▼ now: left the range in the last 2 days. ▲ above / ▼ below: past a trigger today, unconfirmed. ▲ up / ▼ down: the lean.</dd>
+      <dt>Arrows</dt><dd>▲ now / ▼ now: a daily close left the range in the last 2 days. ▲ today? / ▼ today?: unconfirmed, past a trigger today, but the day has not closed yet; many of these close back inside. ▲ up / ▼ down: the lean.</dd>
       <dt>Est. move window</dt><dd>Middle 60% of past timing for coins in a similar position (yellow band); the wide window covers 80%.</dd>
       <dt>Lean</dt><dd>Bull leans up, bear down, sideways follows the half of the range the price is in.</dd>
       <dt>Lists</dt><dd>★ Buy today (closed above the trigger at the 00:00 UTC daily close and passes every check: fixed for the
@@ -850,6 +850,8 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var fn = $("factpricenote"); if (fn) fn.textContent = priceNote(r);
     var la = $("livealert"), ls = liveStatus(r);
     if (la) { la.hidden = !ls; la.textContent = ls ? ls.text : ""; }
+    var lt = $("latealert"), ln = lateNote(r);
+    if (lt) { lt.hidden = !ln; lt.textContent = ln; }
     var tr = document.querySelector('#tbody tr.row[data-s="' + r.symbol + '"]');
     if (tr && !fromList) { tr.cells[1].textContent = fmtP(p); tr.cells[3].innerHTML = stopCell(r); tr.cells[4].innerHTML = nextCell(r); }
     if (Date.now() - lastChartDraw > 2000) { lastChartDraw = Date.now(); drawChart(r); }
@@ -862,6 +864,14 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     return null;
   }
   function closedStatus(r) { return r.closedStatus !== undefined ? r.closedStatus : r.status; }
+  function unconfirmed(r) { return !r.modeTf && !!r.provisional && r.status !== "ranging" && closedStatus(r) !== r.status; }
+  function wideRange(r) { return stopPctAt(r) > MAX_STOP_PCT; }
+  function stopPctAt(r) { return (r.up_trigger / ((r.up_trigger + r.down_trigger) / 2) - 1) * 100; }
+  function lateNote(r) {
+    var p = livePrice(r); if (r.modeTf || !(p >= r.up_trigger * 0.97) || !wideRange(r)) return "";
+    return "Late move: the price is already up " + ((p / r.down_trigger - 1) * 100).toFixed(0) + "% from its 30-day low. " +
+      "The recent range is unusually wide, so treat the upside target as a stretch, not a forecast.";
+  }
   function closedQ(r) { return r.closedQ !== undefined ? r.closedQ : r.days_since_last_breakout; }
   function sigBox(r) {
     if (r.modeTf || closedStatus(r) !== "moving up now" || closedQ(r) !== 0) return null;
@@ -1087,9 +1097,11 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (td) return '<span class="arrow-up" title="' + { signal: "Closed above the range at the last daily close: today's buy signal (+" + (td.chase || 0).toFixed(1) + "% from the trigger level, max 5%)",
       tonight: "Above the green trigger now: a daily close here is tomorrow's signal", near: "Within 3% under the trigger, inside its estimated window" }[td.k] + '">' +
       { signal: "★ buy today", tonight: "★ closes tonight?", near: "★ near" }[td.k] + "</span>";
+    if (unconfirmed(r)) { var un = r.status.indexOf("up") >= 0;
+      return '<span class="arrow-' + (un ? "up" : "down") + '" title="Past the trigger today. It only counts if the 00:00 UTC daily close holds.">' + (un ? "▲" : "▼") + " today?</span>"; }
     return r.status !== "ranging"
       ? '<span class="arrow-' + (r.status.indexOf("up") >= 0 ? "up" : "down") + '">' + (r.status.indexOf("up") >= 0 ? "▲ now" : "▼ now") + "</span>"
-      : ls ? '<span class="arrow-' + ls.k + '">' + (ls.k === "up" ? "▲ above" : "▼ below") + "</span>"
+      : ls ? '<span class="arrow-' + ls.k + '">' + (ls.k === "up" ? "▲ today?" : "▼ today?") + "</span>"
       : '<span class="arrow-' + r.bias + '">' + (r.bias === "up" ? "▲ up" : "▼ down") + "</span>";
   }
   function filtered() {
@@ -1134,7 +1146,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     $("shown").textContent = list.length + " of " + state.rows.length + " coins";
     $("tbody").innerHTML = list.map(function (r) {
       var next = nextCell(r);
-      var when = r.status !== "ranging" ? "now" : fmtRange(r.bo_p20, r.bo_p80);
+      var when = unconfirmed(r) ? "at close" : r.status !== "ranging" ? "now" : fmtRange(r.bo_p20, r.bo_p80);
       return '<tr class="row' + (state.sel === r.symbol ? " sel" : "") + '" data-s="' + esc(r.symbol) + '" tabindex="0"><td><b>' + esc(r.base) +
         '</b>' + (GOLD_BASES[r.base] ? ' <small class="goldtag" title="Gold-backed token: tracks the gold price (XAU/USD)">gold · XAU/USD</small>' : "") +
         '</td><td class="r num">' + fmtP(livePrice(r)) + '</td><td><span class="pill ' + r.phase + '">' + r.phase +
@@ -1170,9 +1182,10 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       '<div style="text-align:right"><div class="price' + (soft ? " flash" : "") + '">' + fmtP(p) + ' <span style="font-size:13px;color:var(--ink-3)">USDT</span></div>' +
       '<div class="check' + (cc.bad ? " bad" : "") + '">' + cc.text + ' · <a href="' + tv + '" target="_blank" rel="noopener">Open on TradingView</a></div></div></div>' +
       '<div class="badges"><span class="pill ' + r.phase + '">' + r.phase + " phase</span>" +
-      '<span class="pill ' + (r.bias === "up" ? "bull" : "bear") + '">' + (now ? r.status : "leans " + r.bias) + "</span>" +
+      '<span class="pill ' + (r.bias === "up" ? "bull" : "bear") + '">' + (unconfirmed(r) ? r.status.replace(" now", "") + " · unconfirmed" : now ? r.status : "leans " + r.bias) + "</span>" +
       '<span class="check">' + r.days_since_last_breakout + " days since last move · squeeze tighter than " + pct(100 - r.squeeze_pctile) + " of the past year</span></div>" +
       '<div class="alert" id="livealert"' + (ls ? "" : " hidden") + ">" + (ls ? ls.text : "") + "</div>" +
+      '<div class="alert warn15" id="latealert"' + (lateNote(r) ? "" : " hidden") + ">" + lateNote(r) + "</div>" +
       '<div class="modebar" role="group" aria-label="Timeframe view"><span>View</span>' +
         VIEW_ORDER.map(function (k) { return '<button type="button" class="mode" data-mode="' + k + '" aria-pressed="' + (state.mode === k) + '">' + (k === "1D" ? "1D (30d)" : k === "1D20" ? "1D (20d)" : k) + "</button>"; }).join("") + "</div>" +
       (state.mode !== "1D" ? '<div class="alert' + (VIEWS[state.mode].tone === "warn" ? " warn15" : "") + '"><b>' + (VIEWS[state.mode].name || state.mode) + " view</b> (" + VIEWS[state.mode].adj + " range): " +
@@ -1186,13 +1199,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       fact("Current price", '<span id="factprice">' + fmtP(p) + "</span> USDT", '<span id="factpricenote">' + priceNote(r) + "</span>") +
       fact("Coin ranking", cap && cap.r ? "#" + cap.r + " by market cap" : (Object.keys(state.cg).length ? "Not ranked" : "Loading…"),
         cap ? "market cap " + fmtUsd(cap.mc) + " · fully diluted " + fmtUsd(cap.f) + (cap.f && cap.mc ? " (" + (cap.mc / cap.f * 100).toFixed(0) + "% circulating)" : "") : "outside the top 2,000 or not matched") +
-      fact("Est. move window", now ? "Happening now" : estTs(r, 25) ? estRange(r, 25, 75, !r.modeTf) : r.modeTf ? estMissing(r) : "–",
-        now ? "left the range in the last 2 " + (r.modeTf ? "closed " + tfName(r.modeTf) + " candles" : "days") : !estTs(r, 25) ? (r.modeTf && r.winSrc === "loading" ? "reading " + tfName(r.modeTf) + " candles of " + POOL_COINS + " coins" : "too few past moves to estimate")
+      fact("Est. move window", unconfirmed(r) ? "Waiting for the daily close" : now ? "Happening now" : estTs(r, 25) ? estRange(r, 25, 75, !r.modeTf) : r.modeTf ? estMissing(r) : "–",
+        unconfirmed(r) ? "outside the range today; it only counts if the 00:00 UTC close holds" : now ? "left the range in the last 2 " + (r.modeTf ? "closed " + tfName(r.modeTf) + " candles" : "days") : !estTs(r, 25) ? (r.modeTf && r.winSrc === "loading" ? "reading " + tfName(r.modeTf) + " candles of " + POOL_COINS + " coins" : "too few past moves to estimate")
           : "most likely around " + estText(r, 50, !r.modeTf) + "; wide window " + estRange(r, 10, 90) +
             (r.modeTf ? " · " + r.sinceText + " since the last " + r.modeTf + " move, compared with quiet stretches on " + r.poolN + " coins" : "")) +
       fact('<i class="dot-up"></i>Green (up) trigger', fmtP(r.up_trigger), (r.modeTf ? tfName(r.modeTf) + " close" : "daily close") + " above it = move up · " + ((r.up_trigger / p - 1) * 100).toFixed(1) + "% from now") +
       fact('<i class="dot-down"></i>Red (down) trigger', fmtP(r.down_trigger), (r.modeTf ? tfName(r.modeTf) + " close" : "daily close") + " below it = move down · " + ((1 - r.down_trigger / p) * 100).toFixed(1) + "% below now") +
-      fact("Target if it moves up", fmtP(r.up_target), "+" + ((r.up_target / p - 1) * 100).toFixed(1) + "% from now" + (upT ? ", typically by " + upT : "")) +
+      fact("Target if it moves up", fmtP(r.up_target), "+" + ((r.up_target / p - 1) * 100).toFixed(1) + "% from now" + (!r.modeTf && wideRange(r) ? " · a stretch: the recent range is unusually wide" : upT ? ", typically by " + upT : "")) +
       fact("Target if it moves down", fmtP(r.down_target), ((r.down_target / p - 1) * 100).toFixed(1) + "% from now") +
       fact("Volume (24h)", fmtUsd(t.vol), "last full day " + (avg20 ? (co.v[n - 1] / avg20).toFixed(2) + "× its 20-day average" : "–") +
         (cap && cap.mc && t.vol ? " · " + (t.vol / cap.mc * 100).toFixed(2) + "% of market cap" : "")) +
@@ -1256,7 +1269,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function signalTextFor(r, P) {
     var f = function (x) { return x.toFixed(P.pp); };
     var pc = function (x) { return ((x / P.entry - 1) * 100).toFixed(2) + "%"; };
-    var est = r.status !== "ranging" ? "move in progress" : estTs(r, 25) ? estRange(r, 25, 75) + " (most likely " + estText(r, 50) + ")" + (r.modeTf ? ", " + tfName(r.modeTf) + " candles" : "") : "not estimated";
+    var est = unconfirmed(r) ? "waiting for the daily close" : r.status !== "ranging" ? "move in progress" : estTs(r, 25) ? estRange(r, 25, 75) + " (most likely " + estText(r, 50) + ")" + (r.modeTf ? ", " + tfName(r.modeTf) + " candles" : "") : "not estimated";
     return "#" + r.symbol + " - BUY🟢\n\nCurrent price: " + fmtP(livePrice(r)) + "\nEntry: " + f(P.entry) + "\nStop Loss: " + f(P.slTrig) + " (" + pc(P.slTrig) + ")" +
       "\n\nTarget 1: " + f(P.t1) + " (+" + pc(P.t1) + ")\nTarget 2: " + f(P.t2) + " (+" + pc(P.t2) + ")\nTarget 3: " + f(P.tp) + " (+" + pc(P.tp) + ")" +
       "\n\nEst. move window: " + est;
@@ -1672,7 +1685,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       var tE = Math.max(tB + bSec, tLast + barSec);
       if (tE > t0 && tB < t1) {
         el("rect", { x: x(Math.max(tB, t0)), y: m.t, width: Math.max(3, x(Math.min(tE, t1)) - x(Math.max(tB, t0))), height: pBot - m.t, fill: css("--window"), "fill-opacity": 0.22 });
-        var blab = "move " + (r.status.indexOf("up") >= 0 ? "up" : "down") + " now" + (r.provisional && !r.modeTf ? " · today's candle, confirms at 00:00 UTC" : "");
+        var blab = "move " + (r.status.indexOf("up") >= 0 ? "up" : "down") + (unconfirmed(r) ? " unconfirmed · today's candle, confirms at 00:00 UTC" : " now");
         var bl = x(Math.max(tB, t0)) - 4;
         txt(blab, { x: bl, y: pBot - 6, fill: css("--ink-2"), "text-anchor": bl - blab.length * 7 > m.l ? "end" : "start" });
       }
