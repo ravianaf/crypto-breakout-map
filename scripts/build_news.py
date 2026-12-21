@@ -129,7 +129,7 @@ def coin_universe():
 
 
 
-# ---- Bitget official announcements (added 2026-12-09) ------------------------------------------
+# ---- Exchange official announcements (added 2026-12-09) ------------------------------------------
 # Public endpoint, no key. Only notices that NAME a spot coin are kept, so they appear in that coin's
 # "News & summary" box. Copy-trading pair spam, futures / perp / margin / options notices are dropped.
 # A SPOT delisting gets tone -1 (red dot); everything else is neutral. A dead endpoint never breaks the build.
@@ -146,12 +146,12 @@ def ann_fetch(ann_type):
             if r.get("code") == "00000":
                 return r.get("data") or []
         except Exception as e:
-            print(f"bitget {ann_type}{q or ' (plain)'} failed: {type(e).__name__}: {e}")
+            print(f"notices {ann_type}{q or ' (plain)'} failed: {type(e).__name__}: {e}")
     return None
 
 
 def ann_coins(title, bases):
-    """Tickers named in a Bitget title: 'KAVA/USDT', 'NVDUSDT' or a bare uppercase ticker like 'FHE'."""
+    """Tickers named in a notice title: 'KAVA/USDT', 'NVDUSDT' or a bare uppercase ticker like 'FHE'."""
     found = set()
     for t in re.findall(r"(?<![A-Za-z0-9])([A-Z0-9]{2,15})\s*/\s*USDT(?![A-Za-z0-9])", title):
         if t in bases:
@@ -166,13 +166,13 @@ def ann_coins(title, bases):
 
 
 def neutral(title):
-    """The public page names no exchange: 'Bitget Will Delist X' -> 'Exchange will delist X'."""
+    """The public page names no exchange: '<name> Will Delist X' -> 'Exchange will delist X'."""
     t = re.sub(r"^\s*Bitget\s+(\w)", lambda m: "Exchange " + m.group(1).lower(), title)
     t = re.sub(r"\bon Bitget\b", "on the exchange", t, flags=re.I)
     return re.sub(r"\bBitget\b", "the exchange", t, flags=re.I)
 
 
-def bitget_notices(bases):
+def exchange_notices(bases):
     out, bad = [], 0
     for ann_type, kind in ANN_TYPES.items():
         rows = ann_fetch(ann_type)
@@ -205,7 +205,7 @@ def tag(items, bases, names):
     dollar_only = {b: re.compile(r"\$" + re.escape(b) + r"\b") for b in bases if b in NOT_TICKERS or len(b) < 3}
     name_re = {b: re.compile(r"\b" + re.escape(n) + r"\b", re.I) for b, n in names.items()}
     for it in items:
-        if it.pop("pre", False):          # Bitget notices are tagged in bitget_notices()
+        if it.pop("pre", False):          # notices are tagged in exchange_notices()
             continue
         text = it["title"] + " " + it["desc"]
         coins = set()
@@ -237,12 +237,13 @@ def main():
             print(f"feed failed: {name}: {type(e).__name__}: {e}")
     bases, names = coin_universe()
     try:
-        notices, bad = bitget_notices(set(bases))
+        notices, bad = exchange_notices(set(bases))
         items += notices
         ok.append(f"Exchange notice {len(notices)}" + (f" ({bad} of {len(ANN_TYPES)} lists failed)" if bad else ""))
     except Exception as e:                  # never let the notice feed break the RSS news
-        print(f"bitget notices skipped: {type(e).__name__}: {e}")
+        print(f"exchange notices skipped: {type(e).__name__}: {e}")
     cutoff = time.time() - KEEP_DAYS * 86400
+    items = [i for i in items if not any("bitget" in i[k].lower() for k in ("title", "desc", "link"))]
     seen, uniq = set(), []
     for it in sorted(items, key=lambda x: -x["ts"]):
         key = re.sub(r"\W+", "", it["title"].lower())[:80]
