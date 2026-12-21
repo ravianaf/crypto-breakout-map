@@ -92,6 +92,7 @@ tr.row { cursor: pointer; } tr.row:hover td { background: var(--line-2); } tr.ro
 td.r, th.r { text-align: right; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
 .goldtag { font-size: 11px; color: #c9a227; font-weight: 500; white-space: nowrap; }
+.arrow-side { color: var(--ink-3); }
 .pill.bull { background: var(--pill-bull); } .pill.bear { background: var(--pill-bear); } .pill.sideways, .pill.young { background: var(--pill-side); }
 .arrow-up { color: var(--up); font-weight: 600; } .arrow-down { color: var(--down); font-weight: 600; }
 .flash { animation: flash 1.2s ease-out; }
@@ -225,7 +226,7 @@ td.r, th.r { text-align: right; }
         <div class="fgroup">1 · Which coins</div>
         <label class="fl"><span>Search</span><input id="q" type="search" placeholder="Search coin, e.g. SOL or GOLD" autocomplete="off" aria-label="Search coins"></label>
         <label class="fl"><span>Phase</span><select id="fphase" aria-label="Phase"><option value="">All phases</option><option value="bull">Bull</option><option value="sideways">Sideways</option><option value="bear">Bear</option></select></label>
-        <label class="fl"><span>Direction</span><select id="fproj" aria-label="Projected move"><option value="">Any projected move</option><option value="up">Green Projected Move</option><option value="down">Red Projected Move</option></select></label>
+        <label class="fl"><span>Direction</span><select id="fproj" aria-label="Projected move"><option value="">Any projected move</option><option value="up">Green Projected Move</option><option value="down">Red Projected Move</option><option value="unclear">↔ Unclear</option></select></label>
         <div class="fgroup">2 · Trade quality</div>
         <label class="fl"><span>Stop width</span><select id="fstop" aria-label="Stop width"><option value="">Any stop width</option><option value="ok">✅ Stop ≤ 15% below entry</option><option value="wide">⚠️ Wide stop (over 15%)</option></select></label>
         <label class="fl"><span>Status vs triggers</span><select id="fstatus" aria-label="Status"><option value="">Any status</option><option value="above_up">▲ Above the green (up) trigger now</option><option value="below_down">▼ Below the red (down) trigger now</option><option value="near_up">Within 3% under the green trigger</option><option value="near_down">Within 3% above the red trigger</option><option value="broke_up">▲ Moved up (daily close, last 2 days)</option><option value="broke_down">▼ Moved down (daily close, last 2 days)</option><option value="ranging">Inside the range</option></select></label>
@@ -250,9 +251,9 @@ td.r, th.r { text-align: right; }
     <dl class="defs">
       <dt>Phase</dt><dd>Bull: price &gt; 50-day avg &gt; 200-day avg, rising. Bear: the mirror image. Sideways: anything else.</dd>
       <dt>Green / red trigger</dt><dd>The upper / lower key level. A daily close beyond it is a move up / move down.</dd>
-      <dt>Arrows</dt><dd>▲ now / ▼ now: a daily close left the range in the last 2 days. ▲ today? / ▼ today?: unconfirmed, past a trigger today, but the day has not closed yet; many of these close back inside. ▲ up / ▼ down: the lean.</dd>
+      <dt>Arrows</dt><dd>▲ now / ▼ now: a daily close left the range in the last 2 days. ▲ today? / ▼ today?: unconfirmed, past a trigger today, but the day has not closed yet; many of these close back inside. ▲ up / ▼ down / ↔ unclear: the lean.</dd>
       <dt>Est. move window</dt><dd>Middle 60% of past timing for coins in a similar position (yellow band); the wide window covers 80%.</dd>
-      <dt>Lean</dt><dd>Bull leans up, bear down, sideways follows the half of the range the price is in.</dd>
+      <dt>Lean</dt><dd>Which side the price is more likely to leave the range on, updated once a day at the 00:00 UTC close. Shown as unclear when neither side stands out. It is a hint, not a signal.</dd>
       <dt>Lists</dt><dd>★ Buy today (closed above the trigger at the 00:00 UTC daily close and passes every check: fixed for the
         day), 👀 Watch for tonight's close (above the trigger now, or within 3% of it inside its
         window: these move with the live price and only count if the daily close confirms them), This &amp; Next week's (lean up, trigger within 15%, ≥ $0.1M volume, most likely date that week), Soonest, Yellow zone today, TP1–3 in 24 hours (≥ 40% chance), Top gainers (the 15 biggest 24-hour risers with ≥ $0.1M volume, with
@@ -474,10 +475,37 @@ var ENGINE = (function () {
       as_of: rows.length ? rows.reduce(function (a, r) { return r.as_of > a ? r.as_of : a; }, rows[0].as_of) : null,
       as_of_first: rows.length ? rows.reduce(function (a, r) { return r.as_of < a ? r.as_of : a; }, rows[0].as_of) : null };
   }
+  var LEAN_W = [-2.023, 4.007, 0.0514, -0.2111, 1.2211, -0.2413, 0.5269, -0.0571, 0.1037, 0.5033, 2.8961, 0.2651, -0.2472, 0.0816, 0.2862];
+  function avgLast(a, w) { var n = a.length, m = 0; if (n < w) return NaN; for (var k = n - w; k < n; k++) m += a[k]; return m / w; }
+  function lim(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function leanParts(co, r) {
+    var c = co.c, h = co.h, l = co.l, t = c.length - 1, a = NaN, i;
+    if (t < 60 || !(r.last_breakout_dir === "up" || r.last_breakout_dir === "down")) return null;
+    for (i = 1; i <= t; i++) { var tr = Math.log(Math.max(h[i] / l[i], h[i] / c[i - 1], c[i - 1] / l[i])); a = isNaN(a) ? tr : a + (tr - a) / 14; }
+    if (!(a > 0)) return null;
+    var up = Math.max(0, Math.log(r.up_trigger / c[t])), dn = Math.max(0, Math.log(c[t] / r.down_trigger));
+    return [dn / (up + dn + 1e-9), lim(up / a, 0, 15), lim(dn / a, 0, 15), lim(Math.log(c[t] / avgLast(c, 20)), -1, 1.5), lim(Math.log(c[t] / avgLast(c, 50)), -1, 1.5),
+      lim(Math.log(c[t] / c[t - 5]), -1, 1.5), r.last_breakout_dir === "up" ? 1 : -1];
+  }
+  function setLean(coins, rows) {
+    var b = coins.filter(function (co) { return co.symbol === "BTC/USDT"; })[0], n = 0, ab = 0;
+    rows.forEach(function (r) { r.bias = "unclear"; r.lean_p = null; });
+    if (!b || b.c.length < 61) return;
+    coins.forEach(function (co) { if (co.c.length > 60) { n++; if (co.c[co.c.length - 1] > avgLast(co.c, 20)) ab++; } });
+    var c = b.c, t = c.length - 1, mk = [Math.log(c[t] / c[t - 5]), Math.log(c[t] / c[t - 20]), Math.log(c[t] / avgLast(c, 20)), Math.log(c[t] / avgLast(c, 50)), ab / n];
+    coins.forEach(function (co, i) {
+      var r = rows[i], f = leanParts(co, r); if (!f) return;
+      f = f.concat(mk, [r.phase === "bull" ? 1 : 0, r.phase === "bear" ? 1 : 0]);
+      var z = LEAN_W[0]; f.forEach(function (v, k) { z += v * LEAN_W[k + 1]; });
+      if (!isFinite(z)) return;
+      r.lean_p = 1 / (1 + Math.exp(-z)); r.bias = r.lean_p >= 0.65 ? "up" : r.lean_p <= 0.35 ? "down" : "unclear";
+    });
+  }
   function run(coins, opts) {
     var usable = coins.filter(function (co) { return co.c.length >= BOX + 40; }).map(prepare);
     var P = pools(usable, 0);
     var rows = usable.map(function (co) { var r = analyze(co, co.c.length - 1, P.gaps, P.mv, P.tab); delete r._win; return r; });
+    setLean(usable, rows);
     return { rows: rows, summary: opts && opts.noHistory ? null : pastRuns(usable), coins: usable };
   }
   return { run: run, analyze: analyze, prepare: prepare, pools: pools, BOX: BOX };
@@ -735,7 +763,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function liveOk() { statusTick(); }
 
   var INTRADAY_MS = 30 * 60 * 1000;
-  var PROV_KEYS = ["phase", "phase_detail", "status", "bias", "squeeze_pctile", "days_since_last_breakout", "last_breakout_dir",
+  var PROV_KEYS = ["phase", "phase_detail", "status", "squeeze_pctile", "days_since_last_breakout", "last_breakout_dir",
                    "bo_p10", "bo_p20", "bo_p25", "bo_p50", "bo_p75", "bo_p80", "bo_p90", "window_source", "past_quiet_stretches"];
   function runIntraday() {
     if (state.busy || state.intradayBusy || !state.coins.length) return;
@@ -991,8 +1019,11 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function projDir(r) {
     if (r.status && r.status !== "ranging") return r.status.indexOf("up") >= 0 ? "up" : "down";
-    return r.bias === "up" ? "up" : "down";
+    return r.bias;
   }
+  function leanMark(r) { return r.bias === "up" ? "▲" : r.bias === "down" ? "▼" : "↔"; }
+  function leanCls(r) { return r.bias === "unclear" ? "side" : r.bias; }
+  function leanText(r) { return r.bias === "unclear" ? "direction unclear" : "leans " + r.bias; }
   function statusKey(r) {
     var p = livePrice(r), keys = [];
     if (p > r.up_trigger) keys.push("above_up");
@@ -1066,8 +1097,8 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function nextCell(r) {
     var fl = $("flist").value, ls = liveStatus(r), td = fl === "today" || fl === "watch" ? todayTier(r) : null;
     if (fl === "yellow" && enteredYellow(r))
-      return '<span class="arrow-' + r.bias + '" title="Move window ' + fmtRange(r.bo_p20, r.bo_p80) + '. Buy only on a daily close above ' + fmtP(r.up_trigger) +
-        '">📅 lean ' + (r.bias === "up" ? "▲" : "▼") + " · to " + fmtD(r.bo_p80) + "</span>";
+      return '<span class="arrow-' + leanCls(r) + '" title="Move window ' + fmtRange(r.bo_p20, r.bo_p80) + '. Buy only on a daily close above ' + fmtP(r.up_trigger) +
+        '">📅 lean ' + leanMark(r) + " · to " + fmtD(r.bo_p80) + "</span>";
     if (fl === "gainers" && gainerRank(r)) { var gi = gainerInfo(r);
       return '<span class="arrow-' + (gi.kind === "above the trigger" ? "up" : "side") + '" title="' + esc("24 h +" + gi.chg.toFixed(0) + "% on $" +
         (gi.vol / 1e6).toFixed(1) + "M traded. " + gi.kind + (gi.kind.indexOf("new") ? ", " + (gi.dist >= 0 ? "+" : "") + gi.dist.toFixed(0) +
@@ -1079,13 +1110,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         ", " + ((r.up_trigger / livePrice(r) - 1) * 100).toFixed(1) + "% above now. Est. profit = trigger to target if it moves up. Buy only on a daily close above the trigger.\">📅 " +
         fmtD(r.bo_p50) + " · +" + ((r.up_target / r.up_trigger - 1) * 100).toFixed(1) + "%</span>";
     if (fl === "soonest" && onSoonest(r)) { var sd = yellowDays(r);
-      return '<span class="arrow-' + r.bias + '" title="Most likely move ' + fmtD(r.bo_p50) + " (window " + fmtRange(r.bo_p20, r.bo_p80) +
-        '). Timing only: the window does not say which way.">📅 ' + fmtD(r.bo_p50) + " · lean " + (r.bias === "up" ? "▲" : "▼") + (sd === 0 ? " · in zone" : "") + "</span>"; }
+      return '<span class="arrow-' + leanCls(r) + '" title="Most likely move ' + fmtD(r.bo_p50) + " (window " + fmtRange(r.bo_p20, r.bo_p80) +
+        '). Timing only: the window does not say which way.">📅 ' + fmtD(r.bo_p50) + " · lean " + leanMark(r) + (sd === 0 ? " · in zone" : "") + "</span>"; }
     if (!fl && !fsv && srt === "green") { var gd = (r.up_trigger / livePrice(r) - 1) * 100;
       return gd >= 0 ? '<span class="arrow-up" title="Green trigger ' + fmtP(r.up_trigger) + '">▲ ' + gd.toFixed(1) + "% to go</span>"
                      : '<span class="arrow-up">▲ above</span>'; }
     if (!fl && !fsv && srt === "yellow") { var yd = yellowDays(r);
-      if (yd < 1e5) return '<span class="arrow-' + r.bias + '" title="Window ' + fmtRange(r.bo_p20, r.bo_p80) + '">📅 ' + (yd === 0 ? "in zone" : "in " + Math.round(yd) + " d") + "</span>"; }
+      if (yd < 1e5) return '<span class="arrow-' + leanCls(r) + '" title="Window ' + fmtRange(r.bo_p20, r.bo_p80) + '">📅 ' + (yd === 0 ? "in zone" : "in " + Math.round(yd) + " d") + "</span>"; }
     if (fl === "reclaim") { var rc = redReclaim(r);
       if (rc) return '<span class="arrow-up" title="Closed below its red trigger ' + fmtP(rc.level) + " " + rc.daysAgo + ' day(s) ago and closed back above it. A watch list, not a buy.">🔄 back above ' + fmtP(rc.level) + "</span>"; }
     if (fl === "t2day" || fl === "t3day") { var tcn = tpChance(r, +fl[1]);
@@ -1102,7 +1133,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     return r.status !== "ranging"
       ? '<span class="arrow-' + (r.status.indexOf("up") >= 0 ? "up" : "down") + '">' + (r.status.indexOf("up") >= 0 ? "▲ now" : "▼ now") + "</span>"
       : ls ? '<span class="arrow-' + ls.k + '">' + (ls.k === "up" ? "▲ today?" : "▼ today?") + "</span>"
-      : '<span class="arrow-' + r.bias + '">' + (r.bias === "up" ? "▲ up" : "▼ down") + "</span>";
+      : '<span class="arrow-' + leanCls(r) + '">' + (r.bias === "unclear" ? "↔ unclear" : leanMark(r) + " " + r.bias) + "</span>";
   }
   function filtered() {
     var q = $("q").value.trim().toUpperCase(), fp = $("fphase").value, fs = $("fstatus").value, so = $("sort").value, fl = $("flist").value,
@@ -1182,7 +1213,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       '<div style="text-align:right"><div class="price' + (soft ? " flash" : "") + '">' + fmtP(p) + ' <span style="font-size:13px;color:var(--ink-3)">USDT</span></div>' +
       '<div class="check' + (cc.bad ? " bad" : "") + '">' + cc.text + ' · <a href="' + tv + '" target="_blank" rel="noopener">Open on TradingView</a></div></div></div>' +
       '<div class="badges"><span class="pill ' + r.phase + '">' + r.phase + " phase</span>" +
-      '<span class="pill ' + (r.bias === "up" ? "bull" : "bear") + '">' + (unconfirmed(r) ? r.status.replace(" now", "") + " · unconfirmed" : now ? r.status : "leans " + r.bias) + "</span>" +
+      '<span class="pill ' + (now ? (r.status.indexOf("up") >= 0 ? "bull" : "bear") : r.bias === "up" ? "bull" : r.bias === "down" ? "bear" : "sideways") + '">' + (unconfirmed(r) ? r.status.replace(" now", "") + " · unconfirmed" : now ? r.status : leanText(r)) + "</span>" +
       '<span class="check">' + r.days_since_last_breakout + " days since last move · squeeze tighter than " + pct(100 - r.squeeze_pctile) + " of the past year</span></div>" +
       '<div class="alert" id="livealert"' + (ls ? "" : " hidden") + ">" + (ls ? ls.text : "") + "</div>" +
       '<div class="alert warn15" id="latealert"' + (lateNote(r) ? "" : " hidden") + ">" + lateNote(r) + "</div>" +
@@ -1388,8 +1419,9 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         : base + " is inside its " + sp + " range on " + tf + " candles. A " + tf + " close above " + fmtP(r.up_trigger) + " is a move up; below " + fmtP(r.down_trigger) + " a move down." + (estTs(r, 25) ? " After " + r.sinceText + " without a " + tf + " move, the next one is most likely between " + estText(r, 25) + " and " + estText(r, 50 + 25) + (estIntraday(r) ? " UTC" : "") + "." : "") + " The daily trend is " + r.phase + ".";
     }
     if (r.status !== "ranging") return base + " closed beyond its range in the last two days (" + r.status.replace("moving ", "") + "). Watch whether the next daily closes hold beyond " + fmtP(r.status.indexOf("up") >= 0 ? r.up_trigger : r.down_trigger) + "; a close back inside the range would make it a false move.";
-    var side = r.bias === "up" ? "a daily close above " + fmtP(r.up_trigger) : "a daily close below " + fmtP(r.down_trigger);
-    return base + " is in a " + r.phase + " phase and has gone " + r.days_since_last_breakout + " days without a move. Coins as far from their trigger as this one most often left the range between " + fmtDY(r.bo_p20) + " and " + fmtDY(r.bo_p80) + " (6 in 10 did). The lean is " + r.bias + ", so the signal to watch for is " + side + ". Either trigger can fire; set alerts on both. Window based on " + (r.window_source === "trigger distance" ? "coins in a similar position, across all coins' history." : r.window_source === "coin" ? "this coin's own history." : "all coins' history, because this coin has too little.");
+    var above = "a daily close above " + fmtP(r.up_trigger), below = "a daily close below " + fmtP(r.down_trigger);
+    var leanLine = r.bias === "unclear" ? "The direction is unclear, so watch for " + above + " or " + below : "The lean is " + r.bias + ", so the signal to watch for is " + (r.bias === "up" ? above : below);
+    return base + " is in a " + r.phase + " phase and has gone " + r.days_since_last_breakout + " days without a move. Coins as far from their trigger as this one most often left the range between " + fmtDY(r.bo_p20) + " and " + fmtDY(r.bo_p80) + " (6 in 10 did). " + leanLine + ". Either trigger can fire; set alerts on both. Window based on " + (r.window_source === "trigger distance" ? "coins in a similar position, across all coins' history." : r.window_source === "coin" ? "this coin's own history." : "all coins' history, because this coin has too little.");
   }
   var TFS = ["15m", "1h", "4h", "1D", "1W"];
   var TF_GRAN = { "15m": "15min", "1h": "1h", "4h": "4h", "1W": "1Wutc", "1D20": "1Dutc" };
@@ -1741,8 +1773,8 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     hline(r.up_trigger, upC, ""); hline(r.down_trigger, dnC, "");
     var startT = now ? tLast : p50, proj = [];
     if (daily && startT) {
-      var leanUp = now ? r.status.indexOf("up") >= 0 : r.bias === "up";
-      [[r.up_trigger, r.up_target, upC, leanUp], [r.down_trigger, r.down_target, dnC, !leanUp]].forEach(function (a) {
+      var leanUp = now ? r.status.indexOf("up") >= 0 : r.bias === "up", leanDn = now ? !leanUp : r.bias === "down";
+      [[r.up_trigger, r.up_target, upC, leanUp], [r.down_trigger, r.down_target, dnC, leanDn]].forEach(function (a) {
         var from = a[0], to = a[1], color = a[2], lean = a[3], xe = x(startT + mv * DAY);
         proj.push({ from: from, to: to, ta: startT, tb: startT + mv * DAY, up: to > from, lean: lean });
         el("path", { d: "M" + x(startT) + " " + y(from) + "L" + xe + " " + y(to), stroke: color, "stroke-width": lean ? 2 : 1.5, "stroke-dasharray": lean ? "0" : "4 4", "stroke-opacity": lean ? 1 : 0.55, fill: "none" });
