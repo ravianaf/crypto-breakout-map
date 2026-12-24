@@ -213,6 +213,12 @@ td.r, th.r { text-align: right; }
     <p class="note">Signals are analysis, not financial advice. Trading carries risk: paper-trade first and only risk what you can afford to lose.</p>
   </section>
 
+  <section class="truth" aria-labelledby="truth-h">
+    <h2 id="truth-h">How often this method was right</h2>
+    <p id="truth-intro">Calculated from live data once the candles load.</p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
 
   <div class="mfbar" id="mfbar" aria-live="polite">Market: checking BTC…</div>
   <div class="counts" id="counts"></div>
@@ -266,6 +272,7 @@ td.r, th.r { text-align: right; }
       <dt>Targets 1–3 / Stop</dt><dd>Three take-profit checkpoints above the entry and a stop below it, shown in each trade plan.</dd>
       <dt>Squeeze</dt><dd>Range width vs the past year; tight squeezes often, not always, come before moves.</dd>
       <dt>Timeframe views</dt><dd>The same levels on 15m–1W candles. 1D is the main view; the signals use it.</dd>
+      <dt>Accuracy tiles</dt><dd>The method re-run as of 60 to 90 days ago, using only data up to each of those days, and scored against what happened since.</dd>
       <dt>Provisional</dt><dd>Phase, status and windows update every 30 minutes with today's candle; triggers and the plan stay fixed until 00:00 UTC.</dd>
       <dt>Data</dt><dd>Exchange candles and prices (live), a second exchange for the cross-check, CoinGecko market caps, public news feeds. Stablecoins and tokenized stocks excluded.</dd>
     </dl>
@@ -436,10 +443,11 @@ var ENGINE = (function () {
     return summarize(rows);
   }
   function pastRunsFrom(coins, cut) {
-    var P = pools(coins, cut), rows = [];
+    var P = pools(coins, cut), rows = [], mk = leanMarket(coins, cut);
     coins.forEach(function (co) {
       var n = co.c.length; if (n < BOX + 60 + cut) return;
       var t0 = n - 1 - cut, p = analyze(co, t0, P.gaps, P.mv, P.tab); if (!p._win) return;
+      leanOf(co, p, t0, mk);
       var after = -1; for (var d = t0 + 1; d <= Math.min(t0 + BT, n - 1); d++) if (co.ev[d]) { after = d; break; }
       var day = after >= 0 ? after - t0 : null, dir = after >= 0 ? (co.ev[after] > 0 ? "up" : "down") : null, hit = null;
       if (dir) {
@@ -454,20 +462,24 @@ var ENGINE = (function () {
         in50: day !== null && w[20] <= day && day <= w[80], in80: day !== null && w[10] <= day && day <= w[90],
         done50: w[80] <= BT, done80: w[90] <= BT,
         early: day !== null && day < w[20], late: day !== null && day > w[80],
-        dirOk: dir ? dir === p.bias : null, hit: hit });
+        dirOk: dir && p.bias !== "unclear" ? dir === p.bias : null, hit: hit });
     });
     return rows;
   }
   function summarize(rows) {
     var due50 = rows.filter(function (r) { return r.done50; }), due80 = rows.filter(function (r) { return r.done80; });
-    var broke = rows.filter(function (r) { return r.day !== null; });
+    var broke = rows.filter(function (r) { return r.day !== null; }), called = broke.filter(function (r) { return r.dirOk !== null; });
     var mean = function (arr, f) { return arr.length ? arr.filter(f).length / arr.length * 100 : NaN; };
     var byPhase = {};
-    ["bull", "bear", "sideways"].forEach(function (ph) { var g = broke.filter(function (r) { return r.phase === ph; }); if (g.length) byPhase[ph] = mean(g, function (r) { return r.dirOk; }); });
+    ["bull", "bear", "sideways"].forEach(function (ph) { var g = broke.filter(function (r) { return r.phase === ph; }); g = g.filter(function (r) { return r.dirOk !== null; }); if (g.length) byPhase[ph] = mean(g, function (r) { return r.dirOk; }); });
     return { coins_checked: rows.length, in_p25_p75_pct: mean(due50, function (r) { return r.in50; }), n50: due50.length,
       in_p10_p90_pct: mean(due80, function (r) { return r.in80; }), n80: due80.length,
       in_p25_p75_all_pct: mean(rows, function (r) { return r.in50; }),
-      dir_correct_pct: mean(broke, function (r) { return r.dirOk; }),
+      dir_correct_pct: mean(called, function (r) { return r.dirOk; }), dir_called_pct: broke.length ? called.length / broke.length * 100 : NaN,
+      dir_base_pct: called.length ? Math.max(mean(called, function (r) { return r.dir === "down"; }), mean(called, function (r) { return r.dir === "up"; })) : NaN,
+      dir_base_side: mean(called, function (r) { return r.dir === "down"; }) >= 50 ? "down" : "up",
+      up_ok_pct: mean(called.filter(function (r) { return r.bias === "up"; }), function (r) { return r.dirOk; }),
+      down_ok_pct: mean(called.filter(function (r) { return r.bias === "down"; }), function (r) { return r.dirOk; }),
       target_hit_30d_pct: mean(broke, function (r) { return r.hit; }), dir_correct_by_phase: byPhase,
       early_pct: mean(due50, function (r) { return r.early; }), late_pct: mean(due50, function (r) { return r.late; }),
       none_pct: mean(due50, function (r) { return r.day === null; }),
@@ -476,30 +488,35 @@ var ENGINE = (function () {
       as_of_first: rows.length ? rows.reduce(function (a, r) { return r.as_of < a ? r.as_of : a; }, rows[0].as_of) : null };
   }
   var LEAN_W = [-2.023, 4.007, 0.0514, -0.2111, 1.2211, -0.2413, 0.5269, -0.0571, 0.1037, 0.5033, 2.8961, 0.2651, -0.2472, 0.0816, 0.2862];
-  function avgLast(a, w) { var n = a.length, m = 0; if (n < w) return NaN; for (var k = n - w; k < n; k++) m += a[k]; return m / w; }
+  function avgLast(a, w, t) { if (t == null) t = a.length - 1; var m = 0; if (t + 1 < w) return NaN; for (var k = t + 1 - w; k <= t; k++) m += a[k]; return m / w; }
   function lim(x, a, b) { return Math.max(a, Math.min(b, x)); }
-  function leanParts(co, r) {
-    var c = co.c, h = co.h, l = co.l, t = c.length - 1, a = NaN, i;
+  function leanParts(co, r, t) {
+    var c = co.c, h = co.h, l = co.l, a = NaN, i;
     if (t < 60 || !(r.last_breakout_dir === "up" || r.last_breakout_dir === "down")) return null;
     for (i = 1; i <= t; i++) { var tr = Math.log(Math.max(h[i] / l[i], h[i] / c[i - 1], c[i - 1] / l[i])); a = isNaN(a) ? tr : a + (tr - a) / 14; }
     if (!(a > 0)) return null;
     var up = Math.max(0, Math.log(r.up_trigger / c[t])), dn = Math.max(0, Math.log(c[t] / r.down_trigger));
-    return [dn / (up + dn + 1e-9), lim(up / a, 0, 15), lim(dn / a, 0, 15), lim(Math.log(c[t] / avgLast(c, 20)), -1, 1.5), lim(Math.log(c[t] / avgLast(c, 50)), -1, 1.5),
+    return [dn / (up + dn + 1e-9), lim(up / a, 0, 15), lim(dn / a, 0, 15), lim(Math.log(c[t] / avgLast(c, 20, t)), -1, 1.5), lim(Math.log(c[t] / avgLast(c, 50, t)), -1, 1.5),
       lim(Math.log(c[t] / c[t - 5]), -1, 1.5), r.last_breakout_dir === "up" ? 1 : -1];
   }
-  function setLean(coins, rows) {
+  function leanMarket(coins, cut) {
     var b = coins.filter(function (co) { return co.symbol === "BTC/USDT"; })[0], n = 0, ab = 0;
-    rows.forEach(function (r) { r.bias = "unclear"; r.lean_p = null; });
-    if (!b || b.c.length < 61) return;
-    coins.forEach(function (co) { if (co.c.length > 60) { n++; if (co.c[co.c.length - 1] > avgLast(co.c, 20)) ab++; } });
-    var c = b.c, t = c.length - 1, mk = [Math.log(c[t] / c[t - 5]), Math.log(c[t] / c[t - 20]), Math.log(c[t] / avgLast(c, 20)), Math.log(c[t] / avgLast(c, 50)), ab / n];
-    coins.forEach(function (co, i) {
-      var r = rows[i], f = leanParts(co, r); if (!f) return;
-      f = f.concat(mk, [r.phase === "bull" ? 1 : 0, r.phase === "bear" ? 1 : 0]);
-      var z = LEAN_W[0]; f.forEach(function (v, k) { z += v * LEAN_W[k + 1]; });
-      if (!isFinite(z)) return;
-      r.lean_p = 1 / (1 + Math.exp(-z)); r.bias = r.lean_p >= 0.65 ? "up" : r.lean_p <= 0.35 ? "down" : "unclear";
-    });
+    if (!b || b.c.length - cut < 61) return null;
+    coins.forEach(function (co) { var u = co.c.length - 1 - cut; if (u >= 60) { n++; if (co.c[u] > avgLast(co.c, 20, u)) ab++; } });
+    var c = b.c, t = c.length - 1 - cut;
+    return [Math.log(c[t] / c[t - 5]), Math.log(c[t] / c[t - 20]), Math.log(c[t] / avgLast(c, 20, t)), Math.log(c[t] / avgLast(c, 50, t)), ab / n];
+  }
+  function leanOf(co, r, t, mk) {
+    r.bias = "unclear"; r.lean_p = null;
+    var f = mk && leanParts(co, r, t); if (!f) return;
+    f = f.concat(mk, [r.phase === "bull" ? 1 : 0, r.phase === "bear" ? 1 : 0]);
+    var z = LEAN_W[0]; f.forEach(function (v, k) { z += v * LEAN_W[k + 1]; });
+    if (!isFinite(z)) return;
+    r.lean_p = 1 / (1 + Math.exp(-z)); r.bias = r.lean_p >= 0.65 ? "up" : r.lean_p <= 0.35 ? "down" : "unclear";
+  }
+  function setLean(coins, rows) {
+    var mk = leanMarket(coins, 0);
+    coins.forEach(function (co, i) { leanOf(co, rows[i], co.c.length - 1, mk); });
   }
   function run(coins, opts) {
     var usable = coins.filter(function (co) { return co.c.length >= BOX + 40; }).map(prepare);
@@ -738,7 +755,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       return new Promise(function (res) { setTimeout(function () { res(coins); }, 30); });
     }).then(function (coins) {
       coins.sort(function (a, b) { return a.symbol < b.symbol ? -1 : 1; });
-      var out = ENGINE.run(coins, { noHistory: true });
+      var out = ENGINE.run(coins, {});
       state.coins = out.coins; state.summary = out.summary;
       state.coinBy = {}; out.coins.forEach(function (co) { state.coinBy[co.symbol] = co; }); state.skipped = syms.length - out.coins.length - (state.failed || 0);
       var cbyS = {}; out.coins.forEach(function (co) { cbyS[co.symbol] = co; });
@@ -1050,6 +1067,21 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function renderAll(soft) {
     var s = state.summary, rows = state.rows;
     $("asof").textContent = "Spot · USDT pairs · daily candles to " + fmtDY(state.asOf) + " · " + rows.length + " coins";
+    if (s && s.coins_checked) {
+      $("truth-intro").textContent = "The same method was run as it stood on " + s.starts + " different days from " + fmtDY(s.as_of_first) +
+        " to " + fmtDY(s.as_of) + ", each time using only data up to that day, and scored against what the coins did in the 60 days after (" +
+        s.coins_checked + " coin checks). Recalculated each day from live data.";
+      var tiles = [
+        [pct(s.in_p25_p75_pct), "moves landed inside the middle-60% date window",
+          "a well-calibrated 60% window should score about 60% · misses: " + pct(s.early_pct) + " came earlier, " + pct(s.late_pct) +
+          " later, " + pct(s.none_pct) + " no move within 60 days"],
+        [pct(s.in_p10_p90_pct), "landed inside the wide (middle-80%) window", "should score about 80% · " + s.n80 + " coins whose window has passed"],
+        [pct(s.dir_correct_pct), "up / down calls were right", "calling \"" + s.dir_base_side + "\" every time would have scored " + pct(s.dir_base_pct) + " in these weeks · up calls " + pct(s.up_ok_pct) +
+          ", down calls " + pct(s.down_ok_pct) + " · " + pct(s.dir_called_pct) + " of moves had a call, the rest were shown as unclear · the lean's settings were fitted on data that includes these weeks, so this flatters it"],
+        [pct(s.target_hit_30d_pct), "reached the measured-move target within 30 days", "of the coins that left the range"]
+      ];
+      $("tiles").innerHTML = tiles.map(function (t) { return '<div class="tile"><b>' + t[0] + "</b><span>" + t[1] + "</span><em>" + t[2] + "</em></div>"; }).join("");
+    }
     renderCounts();
     renderList(soft);
     if (!state.sel || !state.byS[state.sel]) {
