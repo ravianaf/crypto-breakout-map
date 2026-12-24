@@ -142,6 +142,22 @@ td.r, th.r { text-align: right; }
 .dot-up, .dot-down { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .dot-up { background: var(--up); } .dot-down { background: var(--down); }
 .news { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+.ind { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+.ind h3 { font: 600 17px/1.3 var(--f-display); margin: 0; }
+.indsum { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.indsum b { font: 600 22px/1 var(--f-mono); }
+.indbar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.indbar i { display: block; height: 100%; background: var(--up); }
+.indgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 18px; font-size: 13px; margin: 0; padding: 0; list-style: none; }
+.indgrid li { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 6px; }
+.indgrid small { grid-column: 2; color: var(--ink-3); font-size: 12px; }
+.indgrid .y { color: var(--up); } .indgrid .n { color: var(--down); } .indgrid .u { color: var(--ink-3); }
+.indh { font-size: 12px; color: var(--ink-3); font-weight: 600; margin: 4px 0 0; }
+.trend { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 12px; }
+.trend h2 { margin: 0; } .trend p { margin: 0; color: var(--ink-2); max-width: 90ch; }
+.trend .tablebox { max-height: 60vh; }
+.trend tr.trow { cursor: pointer; } .trend tr.trow:hover td { background: var(--line-2); } .trend tr.sel td { font-weight: 600; }
+.trend .yes { color: var(--up); font-weight: 600; } .trend .no { color: var(--ink-3); } .trend .hot { color: var(--warn); }
 .news h3 { font: 600 17px/1.3 var(--f-display); margin: 0; }
 .news ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .newslist { list-style: none; padding-left: 0 !important; }
@@ -252,6 +268,17 @@ td.r, th.r { text-align: right; }
     <section class="detail" aria-live="polite" id="detail"><p class="read">Loading daily candles. The first visit on a device takes about a minute; later visits reuse saved candles and take a few seconds.</p></section>
   </div>
 
+  <section class="trend" aria-labelledby="trend-h">
+    <h2 id="trend-h">Trend indicators (4-hour candles)</h2>
+    <p id="trend-intro">The selected coin and the first 20 coins of the list above. Change the filters or pick a coin to update it; click a row to open that coin.</p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Coin</th><th class="r">Close</th><th class="r">ATR%</th><th>EMA20 &gt; 50</th><th>Above EMA200</th><th>Above Kijun</th><th>Above cloud</th><th>Ichimoku signal</th><th>EMA signal</th><th class="r">24h vol</th><th>Chart</th></tr></thead>
+        <tbody id="trows"><tr><td colspan="11">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
   <details class="method gloss">
     <summary>Glossary &amp; method</summary>
     <dl class="defs">
@@ -273,6 +300,8 @@ td.r, th.r { text-align: right; }
       <dt>Squeeze</dt><dd>Range width vs the past year; tight squeezes often, not always, come before moves.</dd>
       <dt>Timeframe views</dt><dd>The same levels on 15m–1W candles. 1D is the main view; the signals use it.</dd>
       <dt>Accuracy tiles</dt><dd>The method re-run as of 60 to 90 days ago, using only data up to each of those days, and scored against what happened since.</dd>
+      <dt>Indicator check</dt><dd>Each indicator for the selected coin, green when it points up. Daily: phase, lean, 50- and 200-day averages, RSI 50 to 70, volume, the trigger, the stop and the BTC market. 4-hour: EMA20 above EMA50, close above EMA20 and EMA200, above the Kijun and the cloud, Tenkan above Kijun and ATR at most 4% of the price. A checklist, not a signal.</dd>
+      <dt>Trend indicators</dt><dd>From 4-hour candles. EMA = exponential moving average. Tenkan / Kijun = middle of the last 10 / 30 candles' high and low; the cloud is built from them, shifted 30 candles ahead. ATR% = average candle range as a % of the price. Ichimoku signal = Tenkan crossed above Kijun on the last candle with the close above the cloud; EMA signal = EMA20 crossed above EMA50, or the close moved back above EMA20 while EMA20 is above EMA50. Both also need the close above EMA200 and ATR at most 4%.</dd>
       <dt>Provisional</dt><dd>Phase, status and windows update every 30 minutes with today's candle; triggers and the plan stay fixed until 00:00 UTC.</dd>
       <dt>Data</dt><dd>Exchange candles and prices (live), a second exchange for the cross-check, CoinGecko market caps, public news feeds. Stablecoins and tokenized stocks excluded.</dd>
     </dl>
@@ -1205,6 +1234,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       MAX_STOP_PCT + '% or less">' + sp.toFixed(0) + "%</span>";
   }
   function renderList() {
+    clearTimeout(state.trendT); state.trendT = setTimeout(renderTrend, 400);
     var list = filtered();
     $("shown").textContent = list.length + " of " + state.rows.length + " coins";
     $("tbody").innerHTML = list.map(function (r) {
@@ -1225,6 +1255,97 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     return { text: "Matches a second exchange (" + (d > 0 ? "+" : "") + d.toFixed(2) + "%)", bad: false };
   }
   function fact(label, value, note) { return '<div class="fact"><span>' + label + "</span><b>" + value + "</b>" + (note ? "<small>" + note + "</small>" : "") + "</div>"; }
+  var T4 = {}, T4_MS = 30 * 60 * 1000, T4_MAX = 20, t4Wait = {};
+  function tEma(v, n) { var k = 2 / (n + 1), o = [], e = v[0]; for (var i = 0; i < v.length; i++) { e = i ? v[i] * k + e * (1 - k) : v[0]; o.push(e); } return o; }
+  function tMid(h, l, i, w) { if (i + 1 < w) return NaN; var a = -Infinity, b = Infinity; for (var k = i - w + 1; k <= i; k++) { if (h[k] > a) a = h[k]; if (l[k] < b) b = l[k]; } return (a + b) / 2; }
+  function t4Calc(k) {
+    if (k.length && k[k.length - 1][0] + 4 * 36e5 > Date.now()) k = k.slice(0, -1);
+    var n = k.length; if (n < 260) return { short: true };
+    var c = k.map(function (x) { return x[4]; }), h = k.map(function (x) { return x[2]; }), l = k.map(function (x) { return x[3]; });
+    var e20 = tEma(c, 20), e50 = tEma(c, 50), e200 = tEma(c, 200), a = h[0] - l[0];
+    for (var i = 1; i < n; i++) a += (Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) - a) / 14;
+    var t = n - 1, pt = n - 2, ten = function (i) { return tMid(h, l, i, 10); }, kij = function (i) { return tMid(h, l, i, 30); };
+    var cloud = Math.max((ten(t - 30) + kij(t - 30)) / 2, tMid(h, l, t - 30, 60)), atrPct = a / c[t] * 100;
+    var gate = atrPct <= 4 && c[t] > e200[t];
+    return { close: c[t], atrPct: atrPct, e20gt50: e20[t] > e50[t], aboveE20: c[t] > e20[t], aboveE200: c[t] > e200[t], aboveKij: c[t] > kij(t),
+      aboveCloud: c[t] > cloud, tenGtKij: ten(t) > kij(t), atrOk: atrPct <= 4,
+      sigI: gate && ten(t) > kij(t) && ten(pt) <= kij(pt) && c[t] > cloud,
+      sigG: gate && ((e20[t] > e50[t] && e20[pt] <= e50[pt]) || (e20[t] > e50[t] && c[t] > e20[t] && c[pt] <= e20[pt])) };
+  }
+  function t4Load(rows) {
+    var need = rows.filter(function (r) { var x = T4[r.id]; return r && !t4Wait[r.id] && (!x || Date.now() - x.at > T4_MS); });
+    need.forEach(function (r) { t4Wait[r.id] = 1; });
+    return pool(need, 3, function (r) {
+      return getJSON(API + "/market/candles?symbol=" + encodeURIComponent(r.id) + "&granularity=4h&limit=400", 2).then(function (j) {
+        T4[r.id] = { at: Date.now(), v: t4Calc(parseRaw(j.data).sort(function (x, y) { return x[0] - y[0]; })) };
+      }).catch(function () { T4[r.id] = { at: Date.now() - T4_MS + 60000, v: null }; }).then(function () { delete t4Wait[r.id]; });
+    });
+  }
+  function trendRows() {
+    var out = [], seen = {}, sel = state.byS[state.sel];
+    if (sel) { out.push(sel); seen[sel.symbol] = 1; }
+    filtered().forEach(function (r) { if (out.length < T4_MAX + 1 && !seen[r.symbol]) { out.push(r); seen[r.symbol] = 1; } });
+    return out;
+  }
+  function renderTrend() {
+    if (!$("trows") || !state.rows.length) return;
+    var rows = trendRows(), yn = function (b) { return b ? '<span class="yes">yes</span>' : '<span class="no">–</span>'; };
+    $("trows").innerHTML = rows.map(function (r) {
+      var x = T4[r.id], v = x && x.v, t = state.tick[r.id] || {}, head = '<tr class="trow' + (r.symbol === state.sel ? " sel" : "") + '" data-s="' + esc(r.symbol) + '"><td><b>' + esc(r.base) + "</b></td>";
+      if (!v || v.short) return head + '<td colspan="10" class="no">' + (!x ? "loading…" : v && v.short ? "not enough 4-hour history" : "could not load") + "</td></tr>";
+      return head + '<td class="r num">' + fmtP(v.close) + '</td><td class="r num">' + (v.atrOk ? v.atrPct.toFixed(1) : '<span class="hot">' + v.atrPct.toFixed(1) + " ⚠</span>") + "</td><td>" + yn(v.e20gt50) +
+        "</td><td>" + yn(v.aboveE200) + "</td><td>" + yn(v.aboveKij) + "</td><td>" + yn(v.aboveCloud) + "</td><td>" + yn(v.sigI) + "</td><td>" + yn(v.sigG) +
+        '</td><td class="r num">' + fmtUsd(t.vol) + '</td><td><a target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(r.base) + 'USDT">view →</a></td></tr>';
+    }).join("");
+    var miss = rows.filter(function (r) { var x = T4[r.id]; return !t4Wait[r.id] && (!x || Date.now() - x.at > T4_MS); });
+    if (miss.length) t4Load(miss).then(renderTrend);
+  }
+  function indHtml(r) {
+    var co = state.coinBy && state.coinBy[r.symbol], it = [], p = livePrice(r), x = T4[r.id], v = x && x.v;
+    var add = function (g, label, ok, note) { it.push({ g: g, label: label, ok: ok, note: note }); };
+    var sgn = function (z) { return (z >= 0 ? "+" : "") + z.toFixed(1) + "%"; };
+    if (co) {
+      var c = co.c, n = c.length, avg = function (w) { if (n < w) return NaN; var m = 0; for (var i = n - w; i < n; i++) m += c[i]; return m / w; };
+      add("d", "Bull phase", r.phase === "bull", r.phase + " phase");
+      add("d", "Lean up", r.bias === "up", r.bias === "unclear" ? "direction unclear" : "leans " + r.bias);
+      var a50 = avg(50), a200 = avg(200);
+      add("d", "Above the 50-day average", isFinite(a50) ? c[n - 1] > a50 : null, isFinite(a50) ? sgn((c[n - 1] / a50 - 1) * 100) : "not enough history");
+      add("d", "Above the 200-day average", isFinite(a200) ? c[n - 1] > a200 : null, isFinite(a200) ? sgn((c[n - 1] / a200 - 1) * 100) : "not enough history");
+      if (n > 15) {
+        var g = 0, lo = 0, i;
+        for (i = 1; i <= 14; i++) { var d0 = c[i] - c[i - 1]; g += Math.max(d0, 0); lo += Math.max(-d0, 0); }
+        g /= 14; lo /= 14;
+        for (i = 15; i < n; i++) { var d1 = c[i] - c[i - 1]; g = (g * 13 + Math.max(d1, 0)) / 14; lo = (lo * 13 + Math.max(-d1, 0)) / 14; }
+        var rsi = lo ? 100 - 100 / (1 + g / lo) : 100;
+        add("d", "Daily RSI between 50 and 70", rsi >= 50 && rsi <= 70, "RSI " + rsi.toFixed(0) + (rsi > 70 ? ", stretched" : rsi < 50 ? ", weak" : ""));
+      }
+      var vv = co.v, va = 0; for (var j = Math.max(0, n - 21); j < n - 1; j++) va += vv[j]; va /= Math.max(1, Math.min(20, n - 1));
+      add("d", "Volume above its 20-day average", va ? vv[n - 1] > va : null, va ? (vv[n - 1] / va).toFixed(2) + "× on the last full day" : "–");
+    }
+    add("d", "Daily close above the green trigger", closedStatus(r) === "moving up now", closedStatus(r) === "moving up now" ? "confirmed at the last close" : unconfirmed(r) ? "above it today, not closed yet" : "not yet");
+    var up = r.up_trigger, dz = (p / up - 1) * 100;
+    add("d", "Within 5% above the green trigger", dz >= 0 && dz <= 5, sgn(dz) + " from the trigger");
+    var sp = stopPct(r);
+    add("d", "Stop within 15%", sp === null ? null : sp <= MAX_STOP_PCT, sp === null ? "–" : sp.toFixed(1) + "% below the entry");
+    var bf = btcFilter();
+    add("d", "BTC above its 20-day average", bf ? bf.ok : null, bf ? "BTC " + sgn((bf.close / bf.avg - 1) * 100) + " vs its average" : "–");
+    if (v && !v.short) {
+      add("h", "EMA20 above EMA50", v.e20gt50); add("h", "Close above EMA20", v.aboveE20); add("h", "Close above EMA200", v.aboveE200);
+      add("h", "Above the Kijun", v.aboveKij); add("h", "Above the Ichimoku cloud", v.aboveCloud); add("h", "Tenkan above Kijun", v.tenGtKij);
+      add("h", "Calm swings (ATR at most 4%)", v.atrOk, "ATR " + v.atrPct.toFixed(1) + "% of the price");
+    }
+    var known = it.filter(function (q) { return q.ok !== null; }), pos = known.filter(function (q) { return q.ok; }).length, tot = known.length, sh = tot ? pos / tot : 0;
+    var verdict = sh >= 0.75 ? "Most indicators point up" : sh >= 0.5 ? "More indicators point up than down" : sh >= 0.25 ? "Mixed, leaning down" : "Most indicators point down";
+    var li = function (q) { return '<li><span class="' + (q.ok === null ? "u" : q.ok ? "y" : "n") + '">' + (q.ok === null ? "·" : q.ok ? "✔" : "✖") + "</span><span>" + q.label + "</span>" + (q.note ? "<small>" + q.note + "</small>" : "") + "</li>"; };
+    var grp = function (gk) { return it.filter(function (q) { return q.g === gk; }).sort(function (a, b) { return (b.ok === true) - (a.ok === true); }).map(li).join(""); };
+    var sig = v && !v.short ? (v.sigI || v.sigG ? "Signal on the last 4-hour candle: " + [v.sigI ? "Ichimoku" : "", v.sigG ? "EMA" : ""].filter(Boolean).join(" and ") + "." : "No Ichimoku or EMA signal on the last 4-hour candle.") : "";
+    return '<h3 id="ind-h">Indicator check: ' + esc(r.base) + "</h3>" +
+      '<div class="indsum"><b>' + pos + " / " + tot + "</b><span>" + verdict + ". " + sig + "</span></div>" +
+      '<div class="indbar" aria-hidden="true"><i style="width:' + (sh * 100).toFixed(0) + '%"></i></div>' +
+      '<p class="indh">Daily</p><ul class="indgrid">' + grp("d") + "</ul>" +
+      '<p class="indh">4-hour</p>' + (v && !v.short ? '<ul class="indgrid">' + grp("h") + "</ul>" : '<p class="note">' + (v && v.short ? "Not enough 4-hour history." : "Loading 4-hour candles…") + "</p>") +
+      '<p class="note">A checklist of the indicators on this page, not a buy signal.</p>';
+  }
   function select(symbol, soft) {
     state.sel = symbol;
     document.querySelectorAll("tr.row").forEach(function (tr) { tr.classList.toggle("sel", tr.dataset.s === symbol); });
@@ -1275,11 +1396,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       fact(r.modeTf ? "Range" : "History", r.modeTf ? VIEWS[r.modeTf].span + " (" + VIEWS[r.modeTf].bars + ")" : n + " days", r.modeTf ? "levels from " + tfName(r.modeTf) + " candles closed by " + new Date(r.barAt * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "targets reached within 60 days in " + pct(r.target_hit_rate_hist_pct) + " of past moves; the plan sells after 30 days, so expect fewer (" + r.target_stats_source + ")") +
       "</div>" + '<p class="read">' + reading(r) + "</p>" +
       '<section class="news" id="newsbox" aria-labelledby="news-h">' + newsHtml(r) + "</section>" +
+      '<section class="ind" id="indbox" aria-labelledby="ind-h">' + indHtml(r0) + "</section>" +
       planHtml(r);
     drawChart(r); lastChartDraw = Date.now();
     wirePlan(r);
     wsWatch(r.id);
     if (!WS.open) liveSel();
+    t4Load([r0]).then(function () { if (state.sel === r0.symbol && $("indbox")) $("indbox").innerHTML = indHtml(r0); renderTrend(); });
   }
 
   var liveBusy = false;
@@ -1956,6 +2079,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   setInterval(statusTick, 1000);
   setInterval(function () { if (!state.busy && state.rows.length && Date.now() - (state.intradayAt || 0) >= INTRADAY_MS) runIntraday(); }, 60 * 1000);
   setInterval(priceRefresh, LIST_REFRESH_MS);
+  document.addEventListener("click", function (e) { var tr = e.target.closest && e.target.closest("#trows tr.trow"); if (tr && !e.target.closest("a")) { select(tr.dataset.s); var d = $("detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); } });
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
       priceRefresh();
