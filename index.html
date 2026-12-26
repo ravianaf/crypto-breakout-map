@@ -71,6 +71,7 @@ a { color: var(--accent); }
 .filters .fl select, .filters .fl input { width: 100%; }
 .filters .fgroup { flex: 1 1 100%; font-size: 11px; font-weight: 700; color: var(--ink-2); margin-top: 4px; }
 .filters .fgroup:first-child { margin-top: 0; }
+.filters .fnote { flex: 1 1 100%; font-size: 12px; color: var(--ink-3); }
 .presets { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; align-items: center; }
 .presets small { color: var(--ink-3); font-size: 12px; }
 .mtabs { display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); }
@@ -245,16 +246,22 @@ td.r, th.r { text-align: right; }
       <p class="soon" id="soon" hidden></p>
       <div class="filters">
         <div class="presets"><button type="button" id="pbuy" title="Today's buy signals: closed above the trigger at the 00:00 UTC daily close and passed every check">★ Buy now</button><button type="button" id="pnext" title="Coins that lean up, have a stop within 15%, nearest to the green trigger first">👀 Next to buy</button><button type="button" id="preset" title="Clear every filter">Reset</button><small id="presetnote"></small></div>
-        <div class="fgroup">1 · Which coins</div>
+        <div class="fgroup">1 · What kind of coin</div>
         <label class="fl"><span>Search</span><input id="q" type="search" placeholder="Search coin, e.g. SOL or GOLD" autocomplete="off" aria-label="Search coins"></label>
-        <label class="fl"><span>Phase</span><select id="fphase" aria-label="Phase"><option value="">All phases</option><option value="bull">Bull</option><option value="sideways">Sideways</option><option value="bear">Bear</option></select></label>
-        <label class="fl"><span>Direction</span><select id="fproj" aria-label="Projected move"><option value="">Any projected move</option><option value="up">Green Projected Move</option><option value="down">Red Projected Move</option><option value="unclear">↔ Unclear</option></select></label>
-        <div class="fgroup">2 · Trade quality</div>
+        <label class="fl"><span>Coin type</span><select id="ftype" aria-label="Coin type"><option value="">All types</option><option value="major">Majors (BTC, ETH)</option><option value="l1">Layer 1</option><option value="l2">Layer 2 / scaling</option><option value="defi">DeFi</option><option value="ai">AI</option><option value="meme">Meme</option><option value="game">Gaming / metaverse / NFT</option><option value="infra">Infrastructure / data</option><option value="depin">Storage / compute / DePIN</option><option value="rwa">Real-world assets</option><option value="privacy">Privacy</option><option value="exch">Exchange token</option><option value="pay">Payments</option><option value="gold">Gold-backed</option><option value="other">Unclassified</option></select></label>
+        <label class="fl"><span>Market cap</span><select id="fcap" aria-label="Market cap"><option value="">Any market cap</option><option value="large">Large: $1B+</option><option value="mid">Mid: $100M–1B</option><option value="small">Small: $10–100M</option><option value="micro">Micro: under $10M</option><option value="unknown">Cap unknown</option></select></label>
+        <label class="fl"><span>Listed on exchange</span><select id="fage" aria-label="Listing age"><option value="">Any age</option><option value="new">Under 6 months</option><option value="young">6–12 months</option><option value="old">Over 1 year</option></select></label>
+        <div class="fgroup">2 · Can you trade it</div>
+        <label class="fl"><span>24h volume</span><select id="fvol" aria-label="24 hour volume"><option value="">Any volume</option><option value="tradable">Hide under $0.1M</option><option value="v10">$10M+</option><option value="v1">$1–10M</option><option value="v01">$0.1–1M</option><option value="v0">Under $0.1M</option></select></label>
         <label class="fl"><span>Stop width</span><select id="fstop" aria-label="Stop width"><option value="">Any stop width</option><option value="ok">✅ Stop ≤ 15% below entry</option><option value="wide">⚠️ Wide stop (over 15%)</option></select></label>
+        <div class="fgroup">3 · What it is doing now</div>
+        <label class="fl"><span>Phase</span><select id="fphase" aria-label="Phase"><option value="">All phases</option><option value="bull">Bull</option><option value="sideways">Sideways</option><option value="bear">Bear</option></select></label>
         <label class="fl"><span>Status vs triggers</span><select id="fstatus" aria-label="Status"><option value="">Any status</option><option value="above_up">▲ Above the green (up) trigger now</option><option value="below_down">▼ Below the red (down) trigger now</option><option value="near_up">Within 3% under the green trigger</option><option value="near_down">Within 3% above the red trigger</option><option value="broke_up">▲ Moved up (daily close, last 2 days)</option><option value="broke_down">▼ Moved down (daily close, last 2 days)</option><option value="ranging">Inside the range</option></select></label>
-        <div class="fgroup">3 · Ready-made list and order</div>
+        <label class="fl"><span>Direction</span><select id="fproj" aria-label="Projected move"><option value="">Any projected move</option><option value="up">Green Projected Move</option><option value="down">Red Projected Move</option><option value="unclear">↔ Unclear</option></select></label>
+        <div class="fgroup">4 · Ready-made list and order</div>
         <label class="fl"><span>List (overrides sort)</span><select id="flist" aria-label="Lists"><option value="">All coins (no list)</option><option value="soonest">📅 Soonest est. move</option><option value="today">★ Buy today (fixed after 00:00 UTC)</option><option value="watch">👀 Watch for tonight's close</option><option value="gainers">🔥 Top gainers, 24 h</option><option value="thisweek">📅 This week's candidates</option><option value="nextweek">📅 Next week's candidates</option><option value="t1day">⚡ TP1 hit in next 24 hours</option><option value="t2day">⚡ TP2 hit in next 24 hours</option><option value="t3day">⚡ TP3 hit in next 24 hours</option><option value="yellow">📅 Entered yellow zone today</option><option value="reclaim">🔄 Red-line reclaim (bear-trap check)</option></select></label>
         <label class="fl"><span>Sort by</span><select id="sort" aria-label="Sort"><option value="date">Soonest est. move</option><option value="near">Closest to a trigger</option><option value="green">Closest to green trigger</option><option value="yellow">Closest to yellow zone</option><option value="squeeze">Tightest squeeze</option><option value="vol">Highest 24h volume</option><option value="mcap">Largest market cap</option><option value="price">Highest price</option><option value="az">A to Z</option></select></label>
+        <small class="fnote">Type, size and age are for screening risk. In a backtest none of age or volume predicted gains; type and size were not tested.</small>
       </div>
       <div class="listmeta"><span id="shown"></span><span><button id="copy" type="button">Copy list as CSV</button> <span id="copied" class="copied" aria-live="polite"></span></span></div>
       <div class="tablebox">
@@ -798,7 +805,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
       liveOk();
       state.intradayAt = 0;
       setTimeout(runIntraday, 500);
-      var refreshCapsView = function () { var r = state.byS[state.sel]; if (r && !document.querySelector(".plan input:focus")) select(r.symbol); };
+      var refreshCapsView = function () { if (state.rows) renderList(); var r = state.byS[state.sel]; if (r && !document.querySelector(".plan input:focus")) select(r.symbol); };
       loadMarketCaps(refreshCapsView).then(refreshCapsView);
     }).catch(function (e) {
       setProg(1);
@@ -958,6 +965,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function spreadPct(r) { var t = state.tick[r.id] || {}; return t.bid > 0 && t.ask > 0 ? (t.ask / t.bid - 1) * 100 : null; }
   function wideSpread(r) { var x = spreadPct(r); return x !== null && x > MAX_SPREAD_PCT; }
   function openPrice(r) { var t = state.tick[r.id] || {}; return t.openUtc > 0 ? t.openUtc : null; }
+  var TYPE_LISTS = {"major": "BTC ETH WBTC STETH BGBTC", "l1": "SOL XRP NEAR TRX SUI ADA ICP BCH LTC KAS ALGO HBAR APT SEI INJ AVAX XLM DOT ATOM TIA MON XPL BSV ETC VET QTUM CKB KAIA KAVA ZIL NEO XTZ MINA ONT ASTR IOST CFX CELO CORE FTM EGLD LUNA LUNC MOVE BERA S KSM WAXP HIVE ROSE QUBIC XDC APTOS TAIKO VTHO GAS", "l2": "ARB OP STRK POL MANTA ZK LINEA METIS MNT MERL SCR BLAST STX CYBER LRC SKL", "defi": "AAVE UNI LDO PENDLE COMP CRV ENA ETHFI JUP RAY CAKE SUSHI SNX DYDX 1INCH MORPHO LISTA JTO DRIFT ORCA COW WOO ZRX BAL YFI KNC RSR CETUS GMX BLUR SYRUP KMNO EIGEN HYPE ASTER", "ai": "TAO FET RENDER WLD VIRTUAL AIXBT ARKM GRASS KAITO SKYAI AIA UAI COOKIE CGPT NMR PHA", "meme": "DOGE SHIB PEPE TRUMP FARTCOIN BONK WIF FLOKI PENGU BOME MEW MOG NEIRO NEIROCTO TURBO POPCAT MEME BABYDOGE CHEEMS DOGS NOT HMSTR CATI PEOPLE BANANAS31 MUBARAK TUT TOSHI PNUT GOAT MELANIA MOODENG", "game": "SAND MANA AXS GALA APE ENJ CHZ YGG PIXEL PORTAL XAI BIGTIME ILV ALICE TLM RONIN BEAM IMX GMT MAGIC SUPER MAVIA", "infra": "LINK PYTH GRT API3 BAND TRB ZRO AXL W QNT ENS SAFE LPT CTSI GLM SSV", "depin": "FIL AR HNT IOTX AKT IO ATH STORJ BTT HOLO SC PEAQ", "rwa": "ONDO PLUME POLYX OM CFG", "privacy": "ZEC XMR DASH SCRT ZEN NYM", "exch": "BNB BGB OKB KCS GT HTX WBT CRO LEO MX", "pay": "VELO ACH", "gold": "PAXG XAUT"};
+  var COIN_TYPES = {};
+  Object.keys(TYPE_LISTS).forEach(function (t) { TYPE_LISTS[t].split(" ").forEach(function (b) { COIN_TYPES[b] = t; }); });
+  function coinType(r) { return COIN_TYPES[r.base] || "other"; }
+  function capBucket(r) { var m = matchCap(r), c = m && m.mc; return !c ? "unknown" : c >= 1e9 ? "large" : c >= 1e8 ? "mid" : c >= 1e7 ? "small" : "micro"; }
+  function ageBucket(r) { var co = state.coinBy && state.coinBy[r.symbol], n = co ? co.c.length : 0; return n > 365 ? "old" : n >= 180 ? "young" : "new"; }
+  function volOk(r, f) { var t = state.tick[r.id], v = t && t.vol; if (v == null) return false; return f === "tradable" ? v >= 1e5 : f === "v10" ? v >= 1e7 : f === "v1" ? v >= 1e6 && v < 1e7 : f === "v01" ? v >= 1e5 && v < 1e6 : v < 1e5; }
   var MAX_STOP_PCT = 15;
   function stopPct(r) {
     var sb = sigBox(r), mid = sb ? sb.stop : (r.up_trigger + r.down_trigger) / 2; if (!(mid > 0)) return null;
@@ -1198,11 +1212,16 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function filtered() {
     var q = $("q").value.trim().toUpperCase(), fp = $("fphase").value, fs = $("fstatus").value, so = $("sort").value, fl = $("flist").value,
-      fpj = $("fproj").value, fst = $("fstop").value;
+      fpj = $("fproj").value, fst = $("fstop").value,
+      fty = $("ftype").value, fcp = $("fcap").value, fag = $("fage").value, fvl = $("fvol").value;
     var list = state.rows.filter(function (r) {
       if (q && r.symbol.indexOf(q) < 0 && !(GOLD_Q.test(q) && GOLD_BASES[r.base])) return false;
       if (fp && r.phase !== fp) return false;
       if (fpj && projDir(r) !== fpj) return false;
+      if (fty && coinType(r) !== fty) return false;
+      if (fcp && capBucket(r) !== fcp) return false;
+      if (fag && ageBucket(r) !== fag) return false;
+      if (fvl && !volOk(r, fvl)) return false;
       if (fst) { var sp = stopPct(r); if (sp === null || (fst === "ok") !== (sp <= MAX_STOP_PCT)) return false; }
       if (fs || fl) { var ks = statusKey(r); if ((fs && ks.indexOf(fs) < 0) || (fl && ks.indexOf(fl) < 0)) return false; }
       return true;
@@ -2023,7 +2042,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     try { navigator.clipboard.writeText(text).then(function () { done("Copied " + (lines.length - 1) + " rows"); }, fallback); } catch (e) { fallback(); }
   }
 
-  var FILTER_IDS = ["fphase", "fproj", "fstop", "fstatus", "flist", "sort"];
+  var FILTER_IDS = ["ftype", "fcap", "fage", "fvol", "fphase", "fproj", "fstop", "fstatus", "flist", "sort"];
   function saveFilters() { var o = {}; FILTER_IDS.forEach(function (id) { o[id] = $(id).value; }); try { localStorage.setItem("cbm-filters", JSON.stringify(o)); } catch (e) {} }
   function setFilters(o, note) {
     FILTER_IDS.forEach(function (id) { var el = $(id), v = o[id] || (id === "sort" ? "date" : "");
@@ -2036,7 +2055,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   $("pnext").addEventListener("click", function () { setFilters({ fproj: "up", fstop: "ok", sort: "green" },
     "Lean up + stop ≤ 15%, nearest to the green trigger first. Buy only after a daily close above the trigger."); });
   $("preset").addEventListener("click", function () { setFilters({}, ""); });
-  ["q", "fphase", "flist", "fstatus", "fproj", "fstop", "sort"].forEach(function (id) { $(id).addEventListener("input", function () {
+  ["q", "ftype", "fcap", "fage", "fvol", "fphase", "flist", "fstatus", "fproj", "fstop", "sort"].forEach(function (id) { $(id).addEventListener("input", function () {
     if (id !== "q") { saveFilters(); $("presetnote").textContent = ""; } renderList(); }); });
   $("counts").addEventListener("click", function (e) {
     var a = e.target.closest("#todaylink, #watchlink, #t1link, #t2link, #t3link, #rclink, #ylink, #nwlink, #twlink"); if (!a) return;
