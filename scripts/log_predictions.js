@@ -38,15 +38,20 @@ async function pool(items, n, fn) {
   return failed;
 }
 const read = f => JSON.parse(fs.readFileSync(f, "utf8"));
-const empty = () => ({ n: 0, right: 0, up: 0, called: 0, calledRight: 0, brier: 0, bands: Array.from({ length: 5 }, () => ({ n: 0, up: 0, p: 0 })), winN: 0, winIn: 0, tgtN: 0, tgtHit: 0, lost: 0 });
+const bands = () => Array.from({ length: 5 }, () => ({ n: 0, up: 0 }));
+const empty = () => ({ ind: bands(), ch: { n: 0, right: 0, brier: 0, pageRight: 0, pageBrier: 0 }, n: 0, right: 0, up: 0, called: 0, calledRight: 0, brier: 0, bands: Array.from({ length: 5 }, () => ({ n: 0, up: 0, p: 0 })), winN: 0, winIn: 0, tgtN: 0, tgtHit: 0, lost: 0 });
 function add(a, b) {
-  for (const k in b) if (k === "bands") b.bands.forEach((x, i) => { for (const j in x) a.bands[i][j] += x[j]; }); else a[k] += b[k];
+  for (const k in b) {
+    if (Array.isArray(b[k])) b[k].forEach((x, i) => { for (const j in x) a[k][i][j] += x[j]; });
+    else if (typeof b[k] === "object") for (const j in b[k]) a[k][j] += b[k][j];
+    else a[k] += b[k];
+  }
   return a;
 }
 // Direction: first daily close outside the rolling 30-day range within 30 days.
 function score(day, byId, age) {
   const s = empty(), t = Date.parse(day.as_of + "T00:00:00Z");
-  for (const [sym, p, upT, dnT, w20, w80] of day.rows) {
+  for (const [sym, p, upT, dnT, w20, w80, ind, chal] of day.rows) {
     const co = byId[sym], t0 = co ? co.ts.indexOf(t) : -1;
     if (t0 < 0 || co.c.length - 1 - t0 < 30) { s.lost++; continue; }
     const last = co.c.length - 1;
@@ -58,6 +63,11 @@ function score(day, byId, age) {
       b.n++; b.up += up; b.p += p;
       if (p >= 0.65 || p <= 0.35) { s.called++; s.calledRight += (p >= 0.65) === !!up ? 1 : 0; }
     }
+    if (in30 && ind != null) { const b = s.ind[ind === 0 ? 0 : ind <= 2 ? 1 : ind <= 4 ? 2 : ind <= 6 ? 3 : 4]; b.n++; b.up += co.ev[brk] > 0 ? 1 : 0; }
+    if (in30 && p != null && chal != null) { // challenger and page on exactly the same moves
+      const up = co.ev[brk] > 0 ? 1 : 0, c = s.ch;
+      c.n++; c.right += (chal >= 0.5) === !!up ? 1 : 0; c.brier += (chal - up) ** 2; c.pageRight += (p >= 0.5) === !!up ? 1 : 0; c.pageBrier += (p - up) ** 2;
+    }
     if (age <= 60) continue;
     if (w80 != null && w80 <= 60) { s.winN++; if (brk >= 0 && brk - t0 >= w20 && brk - t0 <= w80) s.winIn++; }
     if (in30 && brk + 30 <= last) {
@@ -67,6 +77,50 @@ function score(day, byId, age) {
     }
   }
   return s;
+}
+
+// ---- Challenger: same 14 inputs as the page's lean, weights refitted every day on past moves only.
+// It is recorded and scored next to the page's lean. It never replaces it automatically.
+function features(co, r, t, mk) {
+  const f = ENGINE.leanParts(co, r, t);
+  return f && f.concat(mk, [r.phase === "bull" ? 1 : 0, r.phase === "bear" ? 1 : 0]);
+}
+function solve(A, b) {
+  const n = b.length;
+  for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) { const m = A[k][i] / A[i][i]; for (let j = i; j < n; j++) A[k][j] -= m * A[i][j]; b[k] -= m * b[i]; }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) { let v = b[i]; for (let j = i + 1; j < n; j++) v -= A[i][j] * x[j]; x[i] = v / A[i][i]; }
+  return x;
+}
+const prob = (w, f) => { let z = w[0]; for (let j = 0; j < f.length; j++) z += w[j + 1] * f[j]; return 1 / (1 + Math.exp(-z)); };
+function train(coins) {
+  const btc = coins.find(c => c.symbol === "BTC/USDT"), X = [], Y = [];
+  for (let back = 30; back <= 350; back += 7) { // only moves whose 30 days are over
+    const day = btc.ts[btc.ts.length - 1 - back], view = [], full = [];
+    for (const co of coins) {
+      const i = co.ts.indexOf(day); if (i < 69) continue;
+      const cut = a => a.slice(0, i + 1);
+      view.push(ENGINE.prepare({ symbol: co.symbol, ts: cut(co.ts), o: cut(co.o), h: cut(co.h), l: cut(co.l), c: cut(co.c), v: cut(co.v) })); full.push([co, i]);
+    }
+    if (!view.some(c => c.symbol === "BTC/USDT")) continue;
+    const P = ENGINE.pools(view, 0), mk = ENGINE.leanMarket(view, 0);
+    view.forEach((co, n) => {
+      const t = co.c.length - 1, f = features(co, ENGINE.analyze(co, t, P.gaps, P.mv, P.tab), t, mk), [all, i] = full[n];
+      if (!f || !f.every(isFinite)) return;
+      for (let d = i + 1; d <= i + 30 && d < all.c.length; d++) if (all.ev[d]) { X.push(f); Y.push(all.ev[d] > 0 ? 1 : 0); break; }
+    });
+  }
+  if (X.length < 2000) return null;
+  const m = X[0].length + 1, w = new Array(m).fill(0);
+  for (let it = 0; it < 12; it++) { // Newton steps with a small ridge penalty
+    const g = w.map((v, j) => j ? -v : 0), H = Array.from({ length: m }, (_, i) => Array.from({ length: m }, (_, j) => i === j ? (i ? 1 : 1e-9) : 0));
+    X.forEach((f, k) => {
+      const p = prob(w, f), x = [1, ...f], s = p * (1 - p);
+      for (let i = 0; i < m; i++) { g[i] += (Y[k] - p) * x[i]; for (let j = 0; j < m; j++) H[i][j] += s * x[i] * x[j]; }
+    });
+    solve(H, g).forEach((d, j) => { w[j] += d; });
+  }
+  return { w, n: X.length };
 }
 
 (async () => {
@@ -86,10 +140,17 @@ function score(day, byId, age) {
   const file = path.join(OUT, "days", asOf + ".json");
   if (!fs.existsSync(file)) { // a saved day is never rewritten
     const off = d => d ? Math.round((Date.parse(d) - Date.parse(asOf)) / DAY) : null;
-    const rows = out.rows.filter(r => r.as_of === asOf).map(r =>
-      [r.symbol, r.lean_p == null ? null : +r.lean_p.toFixed(4), r.up_trigger, r.down_trigger, off(r.bo_p20), off(r.bo_p80)]);
+    const model = train(out.coins), mk = ENGINE.leanMarket(out.coins, 0), btc = byId["BTC/USDT"];
+    const btcOk = btc.c[btc.c.length - 1] > btc.c.slice(-20).reduce((x, y) => x + y, 0) / 20;
+    const rows = out.rows.filter(r => r.as_of === asOf).map(r => {
+      const co = byId[r.symbol], t = co.c.length - 1, f = model && features(co, r, t, mk);
+      const ind = ENGINE.dailyChecks(co, r, co.c[t], r.status === "moving up now", btcOk, 15).filter(q => q.ok === true).length;
+      return [r.symbol, r.lean_p == null ? null : +r.lean_p.toFixed(4), r.up_trigger, r.down_trigger, off(r.bo_p20), off(r.bo_p80), ind,
+        f && f.every(isFinite) && r.lean_p != null ? +prob(model.w, f).toFixed(4) : null];
+    });
+    console.log("challenger trained on", model ? model.n : 0, "past moves");
     if (rows.length < listed.length * 0.5) throw new Error("only " + rows.length + " predictions; nothing saved");
-    fs.writeFileSync(file, JSON.stringify({ as_of: asOf, made_at: new Date().toISOString(), cols: ["symbol", "chance_up", "up_trigger", "down_trigger", "window_from_day", "window_to_day"], rows }) + "\n");
+    fs.writeFileSync(file, JSON.stringify({ as_of: asOf, made_at: new Date().toISOString(), cols: ["symbol", "chance_up", "up_trigger", "down_trigger", "window_from_day", "window_to_day", "indicator_score", "challenger_up"], challenger_weights: model && model.w.map(v => +v.toFixed(4)), rows }) + "\n");
   }
 
   const days = fs.readdirSync(path.join(OUT, "days")).filter(f => f.endsWith(".json")).sort();
