@@ -236,6 +236,13 @@ td.r, th.r { text-align: right; }
     <div class="tiles" id="tiles"></div>
   </section>
 
+  <section class="truth" aria-labelledby="live-h">
+    <h2 id="live-h">Live record: predictions saved before the outcome</h2>
+    <p id="live-intro">Loading…</p>
+    <div class="tiles" id="livetiles"></div>
+    <div id="livebands"></div>
+  </section>
+
 
   <div class="mfbar" id="mfbar" aria-live="polite">Market: checking BTC…</div>
   <div class="counts" id="counts"></div>
@@ -306,6 +313,7 @@ td.r, th.r { text-align: right; }
       <dt>Targets 1–3 / Stop</dt><dd>Three take-profit checkpoints above the entry and a stop below it, shown in each trade plan.</dd>
       <dt>Squeeze</dt><dd>Range width vs the past year; tight squeezes often, not always, come before moves.</dd>
       <dt>Timeframe views</dt><dd>The same levels on 15m–1W candles. 1D is the main view; the signals use it.</dd>
+      <dt>Live record</dt><dd>Every day each coin's chance of up, triggers and date window are saved to the public repository before the outcome is known. Saved days are never rewritten. Direction is scored after 30 days; the date window after 60; the target from 61 days, and final at 90. The nearest thing here to a real test.</dd>
       <dt>Accuracy tiles</dt><dd>The method re-run as of 60 to 90 days ago, using only data up to each of those days, and scored against what happened since.</dd>
       <dt>Indicator check</dt><dd>Each indicator for the selected coin, green when it points up. Daily: phase, lean, 50- and 200-day averages, RSI 50 to 70, volume, the trigger, the stop and the BTC market. 4-hour: EMA20 above EMA50, close above EMA20 and EMA200, above the Kijun and the cloud, Tenkan above Kijun and ATR at most 4% of the price. A checklist, not a signal.</dd>
       <dt>Trend indicators</dt><dd>From 4-hour candles. EMA = exponential moving average. Tenkan / Kijun = middle of the last 10 / 30 candles' high and low; the cloud is built from them, shifted 30 candles ahead. ATR% = average candle range as a % of the price. Ichimoku signal = Tenkan crossed above Kijun on the last candle with the close above the cloud; EMA signal = EMA20 crossed above EMA50, or the close moved back above EMA20 while EMA20 is above EMA50. Both also need the close above EMA200 and ATR at most 4%.</dd>
@@ -1083,7 +1091,12 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   }
   function leanMark(r) { return r.bias === "up" ? "▲" : r.bias === "down" ? "▼" : "↔"; }
   function leanCls(r) { return r.bias === "unclear" ? "side" : r.bias; }
-  function leanText(r) { return r.bias === "unclear" ? "direction unclear" : "leans " + r.bias; }
+  // Chance, shown for the side named: "72%" for up, or for down when it leans down.
+  function leanPct(r) { return r.lean_p == null ? "" : Math.round((r.bias === "down" ? 1 - r.lean_p : r.lean_p) * 100) + "%"; }
+  function leanText(r) {
+    if (r.lean_p == null) return r.bias === "unclear" ? "direction unclear" : "leans " + r.bias;
+    return r.bias === "unclear" ? "direction unclear (" + leanPct(r) + " up)" : "leans " + r.bias + " (" + leanPct(r) + ")";
+  }
   function statusKey(r) {
     var p = livePrice(r), keys = [];
     if (p > r.up_trigger) keys.push("above_up");
@@ -1135,6 +1148,24 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     }
     if (state.sel) select(state.sel, soft);
   }
+  function loadRecord() {
+    fetch("record/record.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(renderRecord)
+      .catch(function () { $("live-intro").textContent = "No saved record yet."; });
+  }
+  function renderRecord(j) {
+    var t = j.total, of = function (a, b) { return b ? Math.round(a / b * 100) + "%" : "–"; };
+    var intro = j.days_saved + (j.days_saved === 1 ? " day" : " days") + " saved since " + fmtDY(j.first_day) + ", latest " + fmtDY(j.last_day) + ".";
+    if (!t.n) { $("live-intro").textContent = intro + " First scores on " + fmtDY(j.first_score_on) + "."; return; }
+    $("live-intro").textContent = intro + " Days overlap, so these are not independent tries.";
+    var tiles = [
+      [of(t.right, t.n), "up / down was right", t.n + " moves · always guessing the commoner side: " + of(Math.max(t.up, t.n - t.up), t.n)],
+      [of(t.calledRight, t.called), "right when it leaned up or down", t.called + " calls with 65% or more"],
+      [of(t.winIn, t.winN), "moves inside the date window", t.winN ? "about 60% is well calibrated" : "scored after 60 days"],
+      [of(t.tgtHit, t.tgtN), "reached the target within 30 days", t.tgtN ? "of the coins that left the range" : "scored after 60 days"]
+    ];
+    $("livetiles").innerHTML = tiles.map(function (x) { return '<div class="tile"><b>' + x[0] + "</b><span>" + x[1] + "</span><em>" + x[2] + "</em></div>"; }).join("");
+    $("livebands").innerHTML = "<p>" + t.bands.map(function (b) { return b.n ? "Page said " + of(b.p, b.n) + " up → " + of(b.up, b.n) + " went up (" + b.n + ")" : ""; }).filter(Boolean).join("<br>") + "</p>";
+  }
   function renderCounts() {
     var rows = state.rows, ph = { bull: 0, sideways: 0, bear: 0 }, now = 0, live = 0;
     var up = 0, dn = 0;
@@ -1173,7 +1204,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     var fl = $("flist").value, ls = liveStatus(r), td = fl === "today" || fl === "watch" ? todayTier(r) : null;
     if (fl === "yellow" && enteredYellow(r))
       return '<span class="arrow-' + leanCls(r) + '" title="Move window ' + fmtRange(r.bo_p20, r.bo_p80) + '. Buy only on a daily close above ' + fmtP(r.up_trigger) +
-        '">📅 lean ' + leanMark(r) + " · to " + fmtD(r.bo_p80) + "</span>";
+        '">📅 lean ' + leanMark(r) + " " + leanPct(r) + " · to " + fmtD(r.bo_p80) + "</span>";
     if (fl === "gainers" && gainerRank(r)) { var gi = gainerInfo(r);
       return '<span class="arrow-' + (gi.kind === "above the trigger" ? "up" : "side") + '" title="' + esc("24 h +" + gi.chg.toFixed(0) + "% on $" +
         (gi.vol / 1e6).toFixed(1) + "M traded. " + gi.kind + (gi.kind.indexOf("new") ? ", " + (gi.dist >= 0 ? "+" : "") + gi.dist.toFixed(0) +
@@ -1186,7 +1217,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
         fmtD(r.bo_p50) + " · +" + ((r.up_target / r.up_trigger - 1) * 100).toFixed(1) + "%</span>";
     if (fl === "soonest" && onSoonest(r)) { var sd = yellowDays(r);
       return '<span class="arrow-' + leanCls(r) + '" title="Most likely move ' + fmtD(r.bo_p50) + " (window " + fmtRange(r.bo_p20, r.bo_p80) +
-        '). Timing only: the window does not say which way.">📅 ' + fmtD(r.bo_p50) + " · lean " + leanMark(r) + (sd === 0 ? " · in zone" : "") + "</span>"; }
+        '). Timing only: the window does not say which way.">📅 ' + fmtD(r.bo_p50) + " · lean " + leanMark(r) + " " + leanPct(r) + (sd === 0 ? " · in zone" : "") + "</span>"; }
     if (!fl && !fsv && srt === "green") { var gd = (r.up_trigger / livePrice(r) - 1) * 100;
       return gd >= 0 ? '<span class="arrow-up" title="Green trigger ' + fmtP(r.up_trigger) + '">▲ ' + gd.toFixed(1) + "% to go</span>"
                      : '<span class="arrow-up">▲ above</span>'; }
@@ -1208,7 +1239,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     return r.status !== "ranging"
       ? '<span class="arrow-' + (r.status.indexOf("up") >= 0 ? "up" : "down") + '">' + (r.status.indexOf("up") >= 0 ? "▲ now" : "▼ now") + "</span>"
       : ls ? '<span class="arrow-' + ls.k + '">' + (ls.k === "up" ? "▲ today?" : "▼ today?") + "</span>"
-      : '<span class="arrow-' + leanCls(r) + '">' + (r.bias === "unclear" ? "↔ unclear" : leanMark(r) + " " + r.bias) + "</span>";
+      : '<span class="arrow-' + leanCls(r) + '">' + (r.bias === "unclear" ? "↔ " + (r.lean_p == null ? "unclear" : "up " + leanPct(r)) : leanMark(r) + " " + r.bias + " " + leanPct(r)) + "</span>";
   }
   function filtered() {
     var q = $("q").value.trim().toUpperCase(), fp = $("fphase").value, fs = $("fstatus").value, so = $("sort").value, fl = $("flist").value,
@@ -1326,7 +1357,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     if (co) {
       var c = co.c, n = c.length, avg = function (w) { if (n < w) return NaN; var m = 0; for (var i = n - w; i < n; i++) m += c[i]; return m / w; };
       add("d", "Bull phase", r.phase === "bull", r.phase + " phase");
-      add("d", "Lean up", r.bias === "up", r.bias === "unclear" ? "direction unclear" : "leans " + r.bias);
+      add("d", "Lean up", r.bias === "up", leanText(r));
       var a50 = avg(50), a200 = avg(200);
       add("d", "Above the 50-day average", isFinite(a50) ? c[n - 1] > a50 : null, isFinite(a50) ? sgn((c[n - 1] / a50 - 1) * 100) : "not enough history");
       add("d", "Above the 200-day average", isFinite(a200) ? c[n - 1] > a200 : null, isFinite(a200) ? sgn((c[n - 1] / a200 - 1) * 100) : "not enough history");
@@ -2108,6 +2139,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   });
   wsConnect();
   loadNews();
+  loadRecord();
   loadNvda();
   fullLoad();
 })();

@@ -1,0 +1,48 @@
+{
+ "updated": "2026-12-28T09:34:37.052Z",
+ "days_saved": 1,
+ "first_day": "2026-12-27",
+ "last_day": "2026-12-27",
+ "first_score_on": "2027-01-27",
+ "scored_days": 0,
+ "total": {
+  "n": 0,
+  "right": 0,
+  "up": 0,
+  "called": 0,
+  "calledRight": 0,
+  "brier": 0,
+  "bands": [
+   {
+    "n": 0,
+    "up": 0,
+    "p": 0
+   },
+   {
+    "n": 0,
+    "up": 0,
+    "p": 0
+   },
+   {
+    "n": 0,
+    "up": 0,
+    "p": 0
+   },
+   {
+    "n": 0,
+    "up": 0,
+    "p": 0
+   },
+   {
+    "n": 0,
+    "up": 0,
+    "p": 0
+   }
+  ],
+  "winN": 0,
+  "winIn": 0,
+  "tgtN": 0,
+  "tgtHit": 0,
+  "lost": 0
+ }
+}

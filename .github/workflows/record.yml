@@ -1,0 +1,38 @@
+name: Record predictions
+
+# Saves each day's predictions before the outcome is known and scores older ones.
+on:
+  schedule:
+    - cron: "23 0 * * *"
+    - cron: "41 5 * * *" # retry; a saved day is never rewritten
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/log_predictions.js, .github/workflows/record.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: record
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node scripts/log_predictions.js
+      - name: Commit
+        run: |
+          git config user.name "record-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add record
+          git diff --cached --quiet && exit 0
+          git commit -m "Record predictions"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1
