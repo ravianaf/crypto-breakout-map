@@ -1,11 +1,40 @@
 {
- "updated": "2026-12-28T09:37:00.179Z",
+ "updated": "2026-12-28T12:18:42.390Z",
  "days_saved": 1,
  "first_day": "2026-12-27",
  "last_day": "2026-12-27",
  "first_score_on": "2027-01-27",
  "scored_days": 0,
  "total": {
+  "ind": [
+   {
+    "n": 0,
+    "up": 0
+   },
+   {
+    "n": 0,
+    "up": 0
+   },
+   {
+    "n": 0,
+    "up": 0
+   },
+   {
+    "n": 0,
+    "up": 0
+   },
+   {
+    "n": 0,
+    "up": 0
+   }
+  ],
+  "ch": {
+   "n": 0,
+   "right": 0,
+   "brier": 0,
+   "pageRight": 0,
+   "pageBrier": 0
+  },
   "n": 0,
   "right": 0,
   "up": 0,
