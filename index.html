@@ -1186,7 +1186,7 @@ if (typeof module !== "undefined") module.exports = ENGINE;
   function renderRecord(j) {
     var t = j.total, of = function (a, b) { return b ? Math.round(a / b * 100) + "%" : "–"; };
     var intro = j.days_saved + (j.days_saved === 1 ? " day" : " days") + " saved since " + fmtDY(j.first_day) + ", latest " + fmtDY(j.last_day) + ".";
-    if (!t.n) { $("live-intro").textContent = intro + " First scores on " + fmtDY(j.first_score_on) + "."; return; }
+    if (!t.n) { $("live-intro").textContent = intro + " First scores on " + fmtDY(j.first_score_on) + "."; $("livebands").innerHTML = "<p>Score to beat: the page has to do better than simply picking the closer trigger." + (j.funding_days ? "<br>Futures funding saved for " + j.funding_days + (j.funding_days === 1 ? " day" : " days") + " (not used in any prediction yet)." : "") + "</p>"; return; }
     $("live-intro").textContent = intro + " Days overlap, so these are not independent tries.";
     var tiles = [
       [of(t.right, t.n), "up / down was right", t.n + " moves · always guessing the commoner side: " + of(Math.max(t.up, t.n - t.up), t.n)],
@@ -1197,6 +1197,13 @@ if (typeof module !== "undefined") module.exports = ENGINE;
     $("livetiles").innerHTML = tiles.map(function (x) { return '<div class="tile"><b>' + x[0] + "</b><span>" + x[1] + "</span><em>" + x[2] + "</em></div>"; }).join("");
     var extra = [];
     if (t.ind && t.ind.some(function (b) { return b.n; })) extra.push("Indicator score → left the range upward: " + t.ind.map(function (b, i) { return b.n ? ["0", "1–2", "3–4", "5–6", "7–10"][i] + ": " + of(b.up, b.n) + " (" + b.n + ")" : ""; }).filter(Boolean).join(" · "));
+    var ru = t.rule;
+    extra.push(ru && ru.n ? "Score to beat (closer trigger breaks first), on " + ru.n + " moves: rule " + of(ru.right, ru.n) + " · page " + of(ru.pageRight, ru.n)
+      : "Score to beat: the page has to do better than simply picking the closer trigger.");
+    var di = t.dist;
+    extra.push(di && di.n ? "Harder test (a model that sees only the distances to the triggers), on " + di.n + " moves: right " + of(di.right, di.n) + " vs page " + of(di.pageRight, di.n) + " · error " + (di.brier / di.n).toFixed(3) + " vs " + (di.pageBrier / di.n).toFixed(3)
+      : "Harder test (distances to the triggers only): starts with the next saved day.");
+    if (j.funding_days) extra.push("Futures funding saved for " + j.funding_days + (j.funding_days === 1 ? " day" : " days") + " (not used in any prediction yet).");
     var ch = t.ch;
     extra.push(ch && ch.n ? "Challenger (refitted daily) vs page, on " + ch.n + " moves: right " + of(ch.right, ch.n) + " vs " + of(ch.pageRight, ch.n) + " · error " + (ch.brier / ch.n).toFixed(3) + " vs " + (ch.pageBrier / ch.n).toFixed(3) + " (lower is better)"
       : "Challenger model: saved daily next to the page's lean; first comparison 30 days after it starts.");

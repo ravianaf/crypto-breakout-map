@@ -1,11 +1,24 @@
 {
- "updated": "2026-12-28T12:18:42.390Z",
+ "updated": "2026-12-28T12:40:20.207Z",
+ "funding_days": 1,
  "days_saved": 1,
  "first_day": "2026-12-27",
  "last_day": "2026-12-27",
  "first_score_on": "2027-01-27",
  "scored_days": 0,
  "total": {
+  "dist": {
+   "n": 0,
+   "right": 0,
+   "brier": 0,
+   "pageRight": 0,
+   "pageBrier": 0
+  },
+  "rule": {
+   "n": 0,
+   "right": 0,
+   "pageRight": 0
+  },
   "ind": [
    {
     "n": 0,

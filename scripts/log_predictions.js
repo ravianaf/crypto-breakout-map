@@ -39,7 +39,7 @@ async function pool(items, n, fn) {
 }
 const read = f => JSON.parse(fs.readFileSync(f, "utf8"));
 const bands = () => Array.from({ length: 5 }, () => ({ n: 0, up: 0 }));
-const empty = () => ({ ind: bands(), ch: { n: 0, right: 0, brier: 0, pageRight: 0, pageBrier: 0 }, n: 0, right: 0, up: 0, called: 0, calledRight: 0, brier: 0, bands: Array.from({ length: 5 }, () => ({ n: 0, up: 0, p: 0 })), winN: 0, winIn: 0, tgtN: 0, tgtHit: 0, lost: 0 });
+const empty = () => ({ dist: { n: 0, right: 0, brier: 0, pageRight: 0, pageBrier: 0 }, rule: { n: 0, right: 0, pageRight: 0 }, ind: bands(), ch: { n: 0, right: 0, brier: 0, pageRight: 0, pageBrier: 0 }, n: 0, right: 0, up: 0, called: 0, calledRight: 0, brier: 0, bands: Array.from({ length: 5 }, () => ({ n: 0, up: 0, p: 0 })), winN: 0, winIn: 0, tgtN: 0, tgtHit: 0, lost: 0 });
 function add(a, b) {
   for (const k in b) {
     if (Array.isArray(b[k])) b[k].forEach((x, i) => { for (const j in x) a[k][i][j] += x[j]; });
@@ -51,7 +51,7 @@ function add(a, b) {
 // Direction: first daily close outside the rolling 30-day range within 30 days.
 function score(day, byId, age) {
   const s = empty(), t = Date.parse(day.as_of + "T00:00:00Z");
-  for (const [sym, p, upT, dnT, w20, w80, ind, chal] of day.rows) {
+  for (const [sym, p, upT, dnT, w20, w80, ind, chal, dist] of day.rows) {
     const co = byId[sym], t0 = co ? co.ts.indexOf(t) : -1;
     if (t0 < 0 || co.c.length - 1 - t0 < 30) { s.lost++; continue; }
     const last = co.c.length - 1;
@@ -62,6 +62,15 @@ function score(day, byId, age) {
       s.n++; s.up += up; s.right += (p >= 0.5) === !!up ? 1 : 0; s.brier += (p - up) ** 2;
       b.n++; b.up += up; b.p += p;
       if (p >= 0.65 || p <= 0.35) { s.called++; s.calledRight += (p >= 0.65) === !!up ? 1 : 0; }
+    }
+    // Rule to beat: whichever trigger is closer to that day's close breaks first.
+    if (in30 && p != null) {
+      const up = co.ev[brk] > 0, c = co.c[t0], closerUp = Math.log(upT / c) <= Math.log(c / dnT);
+      s.rule.n++; s.rule.right += closerUp === up ? 1 : 0; s.rule.pageRight += (p >= 0.5) === up ? 1 : 0;
+    }
+    if (in30 && p != null && dist != null) { // fitted model that sees only the distances to the triggers
+      const up = co.ev[brk] > 0 ? 1 : 0, d = s.dist;
+      d.n++; d.right += (dist >= 0.5) === !!up ? 1 : 0; d.brier += (dist - up) ** 2; d.pageRight += (p >= 0.5) === !!up ? 1 : 0; d.pageBrier += (p - up) ** 2;
     }
     if (in30 && ind != null) { const b = s.ind[ind === 0 ? 0 : ind <= 2 ? 1 : ind <= 4 ? 2 : ind <= 6 ? 3 : 4]; b.n++; b.up += co.ev[brk] > 0 ? 1 : 0; }
     if (in30 && p != null && chal != null) { // challenger and page on exactly the same moves
@@ -93,7 +102,7 @@ function solve(A, b) {
   return x;
 }
 const prob = (w, f) => { let z = w[0]; for (let j = 0; j < f.length; j++) z += w[j + 1] * f[j]; return 1 / (1 + Math.exp(-z)); };
-function train(coins) {
+function train(coins, inputs) {
   const btc = coins.find(c => c.symbol === "BTC/USDT"), X = [], Y = [];
   for (let back = 30; back <= 350; back += 7) { // only moves whose 30 days are over
     const day = btc.ts[btc.ts.length - 1 - back], view = [], full = [];
@@ -107,7 +116,7 @@ function train(coins) {
     view.forEach((co, n) => {
       const t = co.c.length - 1, f = features(co, ENGINE.analyze(co, t, P.gaps, P.mv, P.tab), t, mk), [all, i] = full[n];
       if (!f || !f.every(isFinite)) return;
-      for (let d = i + 1; d <= i + 30 && d < all.c.length; d++) if (all.ev[d]) { X.push(f); Y.push(all.ev[d] > 0 ? 1 : 0); break; }
+      for (let d = i + 1; d <= i + 30 && d < all.c.length; d++) if (all.ev[d]) { X.push(inputs ? f.slice(0, inputs) : f); Y.push(all.ev[d] > 0 ? 1 : 0); break; }
     });
   }
   if (X.length < 2000) return null;
@@ -140,17 +149,32 @@ function train(coins) {
   const file = path.join(OUT, "days", asOf + ".json");
   if (!fs.existsSync(file)) { // a saved day is never rewritten
     const off = d => d ? Math.round((Date.parse(d) - Date.parse(asOf)) / DAY) : null;
-    const model = train(out.coins), mk = ENGINE.leanMarket(out.coins, 0), btc = byId["BTC/USDT"];
+    const model = train(out.coins), simple = train(out.coins, 3), mk = ENGINE.leanMarket(out.coins, 0), btc = byId["BTC/USDT"];
     const btcOk = btc.c[btc.c.length - 1] > btc.c.slice(-20).reduce((x, y) => x + y, 0) / 20;
     const rows = out.rows.filter(r => r.as_of === asOf).map(r => {
       const co = byId[r.symbol], t = co.c.length - 1, f = model && features(co, r, t, mk);
       const ind = ENGINE.dailyChecks(co, r, co.c[t], r.status === "moving up now", btcOk, 15).filter(q => q.ok === true).length;
+      const usable = f && f.every(isFinite) && r.lean_p != null;
       return [r.symbol, r.lean_p == null ? null : +r.lean_p.toFixed(4), r.up_trigger, r.down_trigger, off(r.bo_p20), off(r.bo_p80), ind,
-        f && f.every(isFinite) && r.lean_p != null ? +prob(model.w, f).toFixed(4) : null];
+        usable ? +prob(model.w, f).toFixed(4) : null,
+        usable && simple ? +prob(simple.w, f.slice(0, 3)).toFixed(4) : null];
     });
     console.log("challenger trained on", model ? model.n : 0, "past moves");
     if (rows.length < listed.length * 0.5) throw new Error("only " + rows.length + " predictions; nothing saved");
-    fs.writeFileSync(file, JSON.stringify({ as_of: asOf, made_at: new Date().toISOString(), cols: ["symbol", "chance_up", "up_trigger", "down_trigger", "window_from_day", "window_to_day", "indicator_score", "challenger_up"], challenger_weights: model && model.w.map(v => +v.toFixed(4)), rows }) + "\n");
+    fs.writeFileSync(file, JSON.stringify({ as_of: asOf, made_at: new Date().toISOString(), cols: ["symbol", "chance_up", "up_trigger", "down_trigger", "window_from_day", "window_to_day", "indicator_score", "challenger_up", "distance_only_up"], challenger_weights: model && model.w.map(v => +v.toFixed(4)), rows }) + "\n");
+  }
+
+  // Futures funding and open interest, saved now for a later test. Not used by any prediction yet.
+  fs.mkdirSync(path.join(OUT, "funding"), { recursive: true });
+  const fundFile = path.join(OUT, "funding", asOf + ".json");
+  if (!CUT && !fs.existsSync(fundFile)) {
+    try {
+      const t = (await getJSON("https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES")).data || [];
+      const rows = t.map(x => [x.symbol.replace(/USDT$/, "") + "/USDT", x.fundingRate, x.holdingAmount])
+        .filter(r => byId[r[0]] && r[1] !== "" && r[1] != null).map(r => [r[0], +r[1], +r[2]]).sort((a, b) => a[0] < b[0] ? -1 : 1);
+      if (rows.length < 50) throw new Error("only " + rows.length + " rows");
+      fs.writeFileSync(fundFile, JSON.stringify({ as_of: asOf, taken_at: new Date().toISOString(), cols: ["symbol", "funding_rate", "open_interest_coins"], rows }) + "\n");
+    } catch (e) { console.log("funding not saved:", e.message); } // never blocks the predictions
   }
 
   const days = fs.readdirSync(path.join(OUT, "days")).filter(f => f.endsWith(".json")).sort();
@@ -165,7 +189,7 @@ function train(coins) {
   }
   const first = days[0].slice(0, 10);
   fs.writeFileSync(path.join(OUT, "record.json"), JSON.stringify({
-    updated: new Date().toISOString(), days_saved: days.length, first_day: first, last_day: days[days.length - 1].slice(0, 10),
+    updated: new Date().toISOString(), funding_days: fs.readdirSync(path.join(OUT, "funding")).length, days_saved: days.length, first_day: first, last_day: days[days.length - 1].slice(0, 10),
     first_score_on: iso(Date.parse(first) + 31 * DAY), scored_days: scoredDays, total }, null, 1) + "\n");
   console.log("saved", asOf, "| coins", Object.keys(byId).length, "| failed", failed.length, "| days", days.length, "| scored", scoredDays);
 })().catch(e => { console.error(e.message); process.exit(1); });
